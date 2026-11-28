@@ -1,4 +1,6 @@
 import {
+  APP_VERSION,
+  APP_UPDATED,
   VALID_TABS,
   state,
   parsePeriod,
@@ -274,6 +276,11 @@ function refreshData({ manual = false } = {}) {
 // Application Initialization & Event Wiring
 // -------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
+  const versionEl = document.getElementById('appVersionText');
+  if (versionEl) {
+    versionEl.textContent = `App v${APP_VERSION} · Updated ${APP_UPDATED}`;
+  }
+
   loadSavedState();
 
   const pastToggle = document.getElementById('showPastMonthsToggle');
