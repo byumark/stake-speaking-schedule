@@ -1,9 +1,9 @@
 import {
-  MONTHS,
   ORG_DEFINITIONS,
   state,
   getWardInfo,
-  isMonthPast,
+  isPeriodPast,
+  formatPeriodLabel,
   getEffectiveAssignment,
   syncUrlParams
 } from './state.js';
@@ -45,14 +45,15 @@ export async function copyScheduleToClipboard(showToast) {
     const hc = state.currentSelection;
     lines.push(`Speaking Schedule for ${hc} (Generated ${timestamp})`);
     lines.push('----------------------------------------');
-    MONTHS.forEach(m => {
-      const isPast = isMonthPast(m);
+    state.periods.forEach(period => {
+      const isPast = isPeriodPast(period);
       if (isPast && !state.showPastMonths) return;
+      const label = formatPeriodLabel(period);
 
       let assignedWard = null;
       let effective = null;
       Object.keys(state.hcScheduleGrid).forEach(wName => {
-        const eff = getEffectiveAssignment(wName, m);
+        const eff = getEffectiveAssignment(wName, period.key);
         if (eff.hc === hc) {
           assignedWard = wName;
           effective = eff;
@@ -60,14 +61,14 @@ export async function copyScheduleToClipboard(showToast) {
       });
 
       if (!assignedWard) {
-        if (state.showOffMonths) lines.push(`${m}: Off Month ${isPast ? '[Past]' : ''}`);
+        if (state.showOffMonths) lines.push(`${label}: Off Month ${isPast ? '[Past]' : ''}`);
         return;
       }
 
       const ward = getWardInfo(assignedWard);
-      const theme = state.themes[m] ? state.themes[m].theme : '';
+      const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
 
-      lines.push(`${m}${isPast ? ' [Past]' : ''}: ${ward.name} (${ward.time || '10:00 AM'})${effective.hcOverridden ? ` [Sub for ${effective.origHC}]` : ''}`);
+      lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${ward.time || '10:00 AM'})${effective.hcOverridden ? ` [Sub for ${effective.origHC}]` : ''}`);
       lines.push(`  Building: ${ward.building} (${ward.address})`);
       lines.push(`  Speaking With: ${effective.compName || 'None'}${effective.compRole && effective.compRole !== effective.compName ? ` [${effective.compRole}]` : ''}`);
       if (theme) lines.push(`  Theme: "${theme}"`);
@@ -78,12 +79,13 @@ export async function copyScheduleToClipboard(showToast) {
       const orgMeta = ORG_DEFINITIONS[state.currentSelection];
       lines.push(`${orgMeta.name} Presidency Schedule (Generated ${timestamp})`);
       lines.push('----------------------------------------');
-      MONTHS.forEach(m => {
-        const isPast = isMonthPast(m);
+      state.periods.forEach(period => {
+        const isPast = isPeriodPast(period);
         if (isPast && !state.showPastMonths) return;
+        const label = formatPeriodLabel(period);
         const entries = [];
         Object.keys(state.compScheduleGrid).forEach(wName => {
-          const eff = getEffectiveAssignment(wName, m);
+          const eff = getEffectiveAssignment(wName, period.key);
           if (orgMeta.roles.includes(eff.compRole) || orgMeta.roles.includes(eff.origCompRole)) {
             const ward = getWardInfo(wName);
             const swapTag = eff.compOverridden ? ` [Sub for ${eff.origCompName || eff.origCompRole}]` : '';
@@ -91,7 +93,7 @@ export async function copyScheduleToClipboard(showToast) {
           }
         });
         if (entries.length > 0) {
-          lines.push(`${m}${isPast ? ' [Past]' : ''}:`);
+          lines.push(`${label}${isPast ? ' [Past]' : ''}:`);
           lines.push(...entries);
           lines.push('');
         }
@@ -101,14 +103,15 @@ export async function copyScheduleToClipboard(showToast) {
       const name = state.companionRoles[role] || role;
       lines.push(`Speaking Schedule for ${role} - ${name} (Generated ${timestamp})`);
       lines.push('----------------------------------------');
-      MONTHS.forEach(m => {
-        const isPast = isMonthPast(m);
+      state.periods.forEach(period => {
+        const isPast = isPeriodPast(period);
         if (isPast && !state.showPastMonths) return;
+        const label = formatPeriodLabel(period);
 
         let assignedWard = null;
         let effective = null;
         Object.keys(state.compScheduleGrid).forEach(wName => {
-          const eff = getEffectiveAssignment(wName, m);
+          const eff = getEffectiveAssignment(wName, period.key);
           if (eff.compRole === role) {
             assignedWard = wName;
             effective = eff;
@@ -116,14 +119,14 @@ export async function copyScheduleToClipboard(showToast) {
         });
 
         if (!assignedWard) {
-          if (state.showOffMonths) lines.push(`${m}: Off Month ${isPast ? '[Past]' : ''}`);
+          if (state.showOffMonths) lines.push(`${label}: Off Month ${isPast ? '[Past]' : ''}`);
           return;
         }
 
         const ward = getWardInfo(assignedWard);
-        const theme = state.themes[m] ? state.themes[m].theme : '';
+        const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
 
-        lines.push(`${m}${isPast ? ' [Past]' : ''}: ${ward.name} (${ward.time || '10:00 AM'})${effective.compOverridden ? ` [Sub for ${effective.origCompName}]` : ''}`);
+        lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${ward.time || '10:00 AM'})${effective.compOverridden ? ` [Sub for ${effective.origCompName}]` : ''}`);
         lines.push(`  Building: ${ward.building} (${ward.address})`);
         lines.push(`  Speaking With: ${effective.hc || 'None'} (High Council)`);
         if (theme) lines.push(`  Theme: "${theme}"`);
@@ -136,27 +139,29 @@ export async function copyScheduleToClipboard(showToast) {
     lines.push(`Sacrament Meeting Speaking Schedule: ${ward.name} (Generated ${timestamp})`);
     lines.push(`Building: ${ward.building} (${ward.address}) - Time: ${ward.time}`);
     lines.push('----------------------------------------');
-    MONTHS.forEach(m => {
-      const isPast = isMonthPast(m);
+    state.periods.forEach(period => {
+      const isPast = isPeriodPast(period);
       if (isPast && !state.showPastMonths) return;
-      const eff = getEffectiveAssignment(wardName, m);
-      const theme = state.themes[m] ? state.themes[m].theme : '';
+      const label = formatPeriodLabel(period);
+      const eff = getEffectiveAssignment(wardName, period.key);
+      const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
 
-      lines.push(`${m}${isPast ? ' [Past]' : ''}:`);
+      lines.push(`${label}${isPast ? ' [Past]' : ''}:`);
       lines.push(`  High Council: ${eff.hc || 'None'}${eff.hcOverridden ? ` (Replaced ${eff.origHC})` : ''}`);
       lines.push(`  Companion: ${eff.compName || 'None'}${eff.compRole && eff.compRole !== eff.compName ? ` (${eff.compRole})` : ''}${eff.compOverridden ? ` (Replaced ${eff.origCompName})` : ''}`);
       if (theme) lines.push(`  Theme: "${theme}"`);
       lines.push('');
     });
   } else if (state.currentTab === 'month') {
-    const m = state.currentSelection;
-    const isPast = isMonthPast(m);
-    const theme = state.themes[m] ? state.themes[m].theme : '';
-    lines.push(`Stake Speaking Itinerary: ${m} ${isPast ? '[Past Month]' : ''} (Generated ${timestamp})`);
+    const key = state.currentSelection;
+    const isPast = isPeriodPast(key);
+    const label = formatPeriodLabel(key, { forceYear: true });
+    const theme = state.themes[key] ? state.themes[key].theme : '';
+    lines.push(`Stake Speaking Itinerary: ${label} ${isPast ? '[Past Month]' : ''} (Generated ${timestamp})`);
     if (theme) lines.push(`Monthly Theme: "${theme}"`);
     lines.push('----------------------------------------');
     state.wards.forEach(w => {
-      const eff = getEffectiveAssignment(w.name, m);
+      const eff = getEffectiveAssignment(w.name, key);
       lines.push(`${w.name} (${w.time}) [${w.building}]:`);
       lines.push(`  High Council: ${eff.hc || 'None'}${eff.hcOverridden ? ` (Sub for ${eff.origHC})` : ''} | Companion: ${eff.compName || 'None'}${eff.compOverridden ? ` (Sub for ${eff.origCompName})` : ''}`);
     });

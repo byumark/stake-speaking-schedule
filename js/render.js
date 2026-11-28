@@ -1,10 +1,10 @@
 import {
-  MONTHS,
   ORG_DEFINITIONS,
   state,
   getWardInfo,
-  isMonthPast,
-  isCurrentMonth,
+  isPeriodPast,
+  isPeriodCurrent,
+  formatPeriodLabel,
   getEffectiveAssignment,
   hasAnyScheduleData,
   escapeHTML
@@ -134,8 +134,8 @@ function renderCurrentBadge(isCurrent) {
   return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider bg-indigo-600 text-white shadow-sm">THIS MONTH</span>';
 }
 
-function renderThemeDrawer(month, { defaultOpen = false } = {}) {
-  const themeData = state.themes[month] || { theme: '', talks: [] };
+function renderThemeDrawer(periodKey, { defaultOpen = false } = {}) {
+  const themeData = state.themes[periodKey] || { theme: '', talks: [] };
   const talks = themeData.talks || [];
 
   const talksSection = talks.length > 0
@@ -244,17 +244,19 @@ function renderHighCouncilView(container) {
   let nextAssignment = null;
   const fragment = document.createDocumentFragment();
 
-  MONTHS.forEach(month => {
-    const isPast = isMonthPast(month);
-    const isCurrent = isCurrentMonth(month);
+  state.periods.forEach(period => {
+    const isPast = isPeriodPast(period);
+    const isCurrent = isPeriodCurrent(period);
     if (isPast && !state.showPastMonths) return;
+
+    const label = formatPeriodLabel(period);
 
     let matchedWard = null;
     let effective = null;
     let isRelieved = false;
 
     Object.keys(state.hcScheduleGrid).forEach(wName => {
-      const eff = getEffectiveAssignment(wName, month);
+      const eff = getEffectiveAssignment(wName, period.key);
       if (eff.hc.toLowerCase() === speakerName.toLowerCase()) {
         matchedWard = wName;
         effective = eff;
@@ -274,7 +276,7 @@ function renderHighCouncilView(container) {
     if (!isOff && !isRelieved) {
       activeCount++;
       if (!isPast && !nextAssignment) {
-        nextAssignment = { month, wardName: wardInfo.name, time: wardInfo.time || '10:00 AM' };
+        nextAssignment = { label, wardName: wardInfo.name, time: wardInfo.time || '10:00 AM' };
       }
     }
 
@@ -285,7 +287,7 @@ function renderHighCouncilView(container) {
       card.innerHTML = `
         <div class="flex items-center justify-between">
           <div class="flex items-center flex-wrap gap-2.5">
-            <span class="text-base font-bold text-slate-900">${month}</span>
+            <span class="text-base font-bold text-slate-900">${escapeHTML(label)}</span>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Off Month</span>
             ${renderCurrentBadge(isCurrent)}
           </div>
@@ -325,7 +327,7 @@ function renderHighCouncilView(container) {
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3">
           <div class="space-y-1">
             <div class="flex items-center flex-wrap gap-2">
-              <span class="text-base font-extrabold text-slate-900">${month}</span>
+              <span class="text-base font-extrabold text-slate-900">${escapeHTML(label)}</span>
               ${renderCurrentBadge(isCurrent)}
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/70 shadow-sm">
                 ${wardInfo.time || '10:00 AM'}
@@ -347,7 +349,7 @@ function renderHighCouncilView(container) {
           </div>
         </div>
 
-        ${renderThemeDrawer(month, { defaultOpen: isCurrent })}
+        ${renderThemeDrawer(period.key, { defaultOpen: isCurrent })}
       `;
     }
 
@@ -360,7 +362,7 @@ function renderHighCouncilView(container) {
   }
 
   const countLabel = `${activeCount} ${state.showPastMonths ? 'total' : 'upcoming'} assignment${activeCount === 1 ? '' : 's'}`;
-  const nextLabel = nextAssignment ? `Next: ${nextAssignment.month} — ${nextAssignment.wardName} (${nextAssignment.time})` : '';
+  const nextLabel = nextAssignment ? `Next: ${nextAssignment.label} — ${nextAssignment.wardName} (${nextAssignment.time})` : '';
   renderSummaryStrip(container, countLabel, nextLabel);
   container.appendChild(fragment);
 }
@@ -373,17 +375,19 @@ function renderCompanionIndividualView(container) {
   let nextAssignment = null;
   const fragment = document.createDocumentFragment();
 
-  MONTHS.forEach(month => {
-    const isPast = isMonthPast(month);
-    const isCurrent = isCurrentMonth(month);
+  state.periods.forEach(period => {
+    const isPast = isPeriodPast(period);
+    const isCurrent = isPeriodCurrent(period);
     if (isPast && !state.showPastMonths) return;
+
+    const label = formatPeriodLabel(period);
 
     let matchedWard = null;
     let effective = null;
     let isRelieved = false;
 
     Object.keys(state.compScheduleGrid).forEach(wName => {
-      const eff = getEffectiveAssignment(wName, month);
+      const eff = getEffectiveAssignment(wName, period.key);
       const matchesActive = eff.compRole.toLowerCase() === roleKey.toLowerCase() ||
                             (personName && eff.compRole.toLowerCase().includes(personName.toLowerCase()));
       const matchesOrig = eff.origCompRole.toLowerCase() === roleKey.toLowerCase();
@@ -407,7 +411,7 @@ function renderCompanionIndividualView(container) {
     if (!isOff && !isRelieved) {
       activeCount++;
       if (!isPast && !nextAssignment) {
-        nextAssignment = { month, wardName: wardInfo.name, time: wardInfo.time || '10:00 AM' };
+        nextAssignment = { label, wardName: wardInfo.name, time: wardInfo.time || '10:00 AM' };
       }
     }
 
@@ -418,7 +422,7 @@ function renderCompanionIndividualView(container) {
       card.innerHTML = `
         <div class="flex items-center justify-between">
           <div class="flex items-center flex-wrap gap-2.5">
-            <span class="text-base font-bold text-slate-900">${month}</span>
+            <span class="text-base font-bold text-slate-900">${escapeHTML(label)}</span>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Off Month</span>
             ${renderCurrentBadge(isCurrent)}
           </div>
@@ -458,7 +462,7 @@ function renderCompanionIndividualView(container) {
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3">
           <div class="space-y-1">
             <div class="flex items-center flex-wrap gap-2">
-              <span class="text-base font-extrabold text-slate-900">${month}</span>
+              <span class="text-base font-extrabold text-slate-900">${escapeHTML(label)}</span>
               ${renderCurrentBadge(isCurrent)}
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/70 shadow-sm">
                 ${wardInfo.time || '10:00 AM'}
@@ -480,7 +484,7 @@ function renderCompanionIndividualView(container) {
           </div>
         </div>
 
-        ${renderThemeDrawer(month, { defaultOpen: isCurrent })}
+        ${renderThemeDrawer(period.key, { defaultOpen: isCurrent })}
       `;
     }
 
@@ -493,7 +497,7 @@ function renderCompanionIndividualView(container) {
   }
 
   const countLabel = `${activeCount} ${state.showPastMonths ? 'total' : 'upcoming'} assignment${activeCount === 1 ? '' : 's'}`;
-  const nextLabel = nextAssignment ? `Next: ${nextAssignment.month} — ${nextAssignment.wardName} (${nextAssignment.time})` : '';
+  const nextLabel = nextAssignment ? `Next: ${nextAssignment.label} — ${nextAssignment.wardName} (${nextAssignment.time})` : '';
   renderSummaryStrip(container, countLabel, nextLabel);
   container.appendChild(fragment);
 }
@@ -506,14 +510,16 @@ function renderCompanionOrgView(container) {
   let totalSpeakers = 0;
   const fragment = document.createDocumentFragment();
 
-  MONTHS.forEach(month => {
-    const isPast = isMonthPast(month);
-    const isCurrent = isCurrentMonth(month);
+  state.periods.forEach(period => {
+    const isPast = isPeriodPast(period);
+    const isCurrent = isPeriodCurrent(period);
     if (isPast && !state.showPastMonths) return;
+
+    const label = formatPeriodLabel(period);
 
     const assignments = [];
     Object.keys(state.compScheduleGrid).forEach(wName => {
-      const eff = getEffectiveAssignment(wName, month);
+      const eff = getEffectiveAssignment(wName, period.key);
       const isOrigInOrg = orgMeta.roles.includes(eff.origCompRole);
       const isNewInOrg = orgMeta.roles.includes(eff.compRole);
 
@@ -582,14 +588,14 @@ function renderCompanionOrgView(container) {
     card.innerHTML = `
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <div class="flex items-center flex-wrap gap-2">
-          <span class="text-base font-extrabold text-slate-900">${month}</span>
+          <span class="text-base font-extrabold text-slate-900">${escapeHTML(label)}</span>
           ${renderCurrentBadge(isCurrent)}
           ${assignments.length > 0 ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${assignments.length} Speaking</span>` : ''}
         </div>
         ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200">PAST</span>' : ''}
       </div>
       ${assignmentsHtml}
-      ${assignments.length > 0 ? renderThemeDrawer(month, { defaultOpen: false }) : ''}
+      ${assignments.length > 0 ? renderThemeDrawer(period.key, { defaultOpen: false }) : ''}
     `;
 
     fragment.appendChild(card);
@@ -610,13 +616,14 @@ function renderWardView(container) {
   let renderedCount = 0;
   const fragment = document.createDocumentFragment();
 
-  MONTHS.forEach(month => {
-    const isPast = isMonthPast(month);
-    const isCurrent = isCurrentMonth(month);
+  state.periods.forEach(period => {
+    const isPast = isPeriodPast(period);
+    const isCurrent = isPeriodCurrent(period);
     if (isPast && !state.showPastMonths) return;
     renderedCount++;
 
-    const eff = getEffectiveAssignment(wardName, month);
+    const label = formatPeriodLabel(period);
+    const eff = getEffectiveAssignment(wardName, period.key);
     const notesList = [
       eff.hcNote ? `High Council Change: ${eff.hcNote}` : '',
       eff.compNote ? `Companion Change: ${eff.compNote}` : '',
@@ -630,7 +637,7 @@ function renderWardView(container) {
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3">
         <div class="space-y-1">
           <div class="flex items-center flex-wrap gap-2">
-            <span class="text-base font-extrabold text-slate-900">${month}</span>
+            <span class="text-base font-extrabold text-slate-900">${escapeHTML(label)}</span>
             ${renderCurrentBadge(isCurrent)}
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/70 shadow-sm">
               ${wardInfo.time || '10:00 AM'}
@@ -659,7 +666,7 @@ function renderWardView(container) {
         </div>
       </div>
 
-      ${renderThemeDrawer(month, { defaultOpen: isCurrent })}
+      ${renderThemeDrawer(period.key, { defaultOpen: isCurrent })}
     `;
 
     fragment.appendChild(card);
@@ -675,10 +682,11 @@ function renderWardView(container) {
 }
 
 function renderMonthView(container) {
-  const selectedMonth = state.currentSelection;
-  const themeData = state.themes[selectedMonth] || { theme: '', talks: [] };
-  const isPast = isMonthPast(selectedMonth);
-  const isCurrent = isCurrentMonth(selectedMonth);
+  const selectedKey = state.currentSelection;
+  const themeData = state.themes[selectedKey] || { theme: '', talks: [] };
+  const isPast = isPeriodPast(selectedKey);
+  const isCurrent = isPeriodCurrent(selectedKey);
+  const label = formatPeriodLabel(selectedKey);
 
   const themeBanner = document.createElement('div');
   themeBanner.className = 'bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-2xl p-6 shadow-md border border-slate-800 space-y-4';
@@ -698,13 +706,13 @@ function renderMonthView(container) {
   `;
   container.appendChild(themeBanner);
 
-  renderSummaryStrip(container, `${state.wards.length} unit${state.wards.length === 1 ? '' : 's'} scheduled for ${selectedMonth}`, 'Tap any ward or speaker to view their full schedule');
+  renderSummaryStrip(container, `${state.wards.length} unit${state.wards.length === 1 ? '' : 's'} scheduled for ${label}`, 'Tap any ward or speaker to view their full schedule');
 
   const unitsGrid = document.createElement('div');
   unitsGrid.className = 'space-y-3';
 
   state.wards.forEach(w => {
-    const eff = getEffectiveAssignment(w.name, selectedMonth);
+    const eff = getEffectiveAssignment(w.name, selectedKey);
     const notesList = [
       eff.hcNote ? `HC: ${eff.hcNote}` : '',
       eff.compNote ? `Comp: ${eff.compNote}` : '',

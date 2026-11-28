@@ -1,9 +1,11 @@
 import {
-  MONTHS,
   VALID_TABS,
   state,
-  getCurrentMonthName,
-  isCurrentMonth,
+  parsePeriod,
+  getCurrentPeriodKey,
+  isPeriodCurrent,
+  isPeriodPast,
+  formatPeriodLabel,
   loadCachedSheetData,
   loadSavedState,
   saveState
@@ -191,26 +193,38 @@ function populateDropdown() {
       select.appendChild(opt);
     });
   } else if (state.currentTab === 'month') {
-    MONTHS.forEach(m => {
+    state.periods.forEach(period => {
       const opt = document.createElement('option');
-      opt.value = m;
-      opt.textContent = isCurrentMonth(m) ? `${m} (This Month)` : m;
+      opt.value = period.key;
+      const label = formatPeriodLabel(period);
+      opt.textContent = isPeriodCurrent(period) ? `${label} (This Month)` : label;
       select.appendChild(opt);
     });
   }
 
   const validValues = Array.from(select.options).map(o => o.value);
-  const matchedPreferred = preferredVal
+  let matchedPreferred = preferredVal
     ? validValues.find(v => v.toLowerCase() === preferredVal.toLowerCase())
     : '';
+
+  // Support legacy Month URLs/saved selections like "November" or "January 2027"
+  if (!matchedPreferred && state.currentTab === 'month' && preferredVal) {
+    const parsed = parsePeriod(preferredVal);
+    if (parsed && validValues.includes(parsed.key)) {
+      matchedPreferred = parsed.key;
+    }
+  }
 
   if (matchedPreferred) {
     select.value = matchedPreferred;
     state.currentSelection = matchedPreferred;
-  } else if (state.currentTab === 'month' && validValues.includes(getCurrentMonthName())) {
-    const curMonth = getCurrentMonthName();
-    select.value = curMonth;
-    state.currentSelection = curMonth;
+  } else if (state.currentTab === 'month' && state.periods.length > 0) {
+    const curKey = getCurrentPeriodKey();
+    const fallbackPeriod = validValues.includes(curKey)
+      ? curKey
+      : (state.periods.find(p => !isPeriodPast(p)) || state.periods[state.periods.length - 1]).key;
+    select.value = fallbackPeriod;
+    state.currentSelection = fallbackPeriod;
   } else if (select.options.length > 0) {
     select.value = select.options[0].value;
     state.currentSelection = select.options[0].value;

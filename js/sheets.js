@@ -1,4 +1,10 @@
-import { MONTHS, state, hasAnyScheduleData, saveCachedSheetData } from './state.js';
+import {
+  state,
+  parsePeriod,
+  rebuildPeriods,
+  hasAnyScheduleData,
+  saveCachedSheetData
+} from './state.js';
 
 // -------------------------------------------------------------
 // Published Google Sheet CSV Dynamic Synchronization
@@ -7,13 +13,13 @@ const PUBLISHED_BASE_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSQb
 const WEB_SOURCE_SHEET_ID = '1qSdJqlsYkEYSQduHuq1apx4bG8ztS3l3yxXjRByT2MQ';
 
 const TAB_GIDS = {
-  HC_ROSTER: '0',
+  HC_ROSTER: '2002153882',
   WARDS: '1',
-  COMPANION_ROLES: '781995817',
+  COMPANION_ROLES: '2014075500',
   THEMES: '2',
   TALKS: '3',
-  HC_SCHEDULE: '208333913',
-  COMP_SCHEDULE: '437508687'
+  HC_SCHEDULE: '1849874196',
+  COMP_SCHEDULE: '2009813730'
 };
 
 function parseCSV(text) {
@@ -79,6 +85,97 @@ async function fetchOverridesTab() {
   return await res.text();
 }
 
+/**
+ * Parses either:
+ *  - Multi-year row-based schedule: Year | Month | Ward 1 | Ward 2 | ...
+ *  - Legacy horizontal schedule:    Building | Ward | January | February | ...
+ */
+function parseScheduleTab(rows, { captureCompanionSummary = false } = {}) {
+  if (!rows || rows.length < 2) return {};
+  const header = rows[0].map(h => h.trim());
+  const lowerHeader = header.map(h => h.toLowerCase());
+
+  const monthColIdx = lowerHeader.findIndex(h => h === 'month');
+  const yearColIdx = lowerHeader.findIndex(h => h === 'year');
+
+  // Optional right-side companion Role -> Name summary columns
+  const roleColIdx = lowerHeader.findIndex(h => h === 'role');
+  const nameColIdx = lowerHeader.findIndex(h => h === 'name');
+
+  const grid = {};
+
+  if (monthColIdx !== -1) {
+    // Row-based multi-year layout: rows are (Year, Month), columns are Wards
+    const wardCols = [];
+    header.forEach((colName, colIdx) => {
+      if (colIdx === yearColIdx || colIdx === monthColIdx || !colName) return;
+      const matchedWard = state.wards.find(w => w.name.toLowerCase() === colName.toLowerCase());
+      if (matchedWard) {
+        wardCols.push({ colIdx, wardName: matchedWard.name });
+      }
+    });
+
+    rows.slice(1).forEach(r => {
+      const yearVal = yearColIdx !== -1 ? (r[yearColIdx] || '').trim() : '';
+      const monthVal = (r[monthColIdx] || '').trim();
+      const period = parsePeriod(monthVal, yearVal);
+
+      if (period) {
+        wardCols.forEach(({ colIdx, wardName }) => {
+          const val = (r[colIdx] || '').trim();
+          if (val) {
+            if (!grid[wardName]) grid[wardName] = {};
+            grid[wardName][period.key] = val;
+          }
+        });
+      }
+
+      if (captureCompanionSummary && roleColIdx !== -1 && nameColIdx !== -1 && r[roleColIdx] && r[nameColIdx]) {
+        const rKey = r[roleColIdx].trim();
+        const rName = r[nameColIdx].trim();
+        if (rKey && rName && rKey.toUpperCase() !== 'TOTAL' && !state.companionRoles[rKey]) {
+          state.companionRoles[rKey] = rName;
+        }
+      }
+    });
+
+    return grid;
+  }
+
+  // Legacy horizontal fallback: rows are Wards, columns are Months
+  const periodCols = [];
+  header.forEach((colName, colIdx) => {
+    const period = parsePeriod(colName);
+    if (period) periodCols.push({ colIdx, periodKey: period.key });
+  });
+
+  rows.slice(1).forEach(r => {
+    const rawWard = r[1] ? r[1].trim() : (r[0] ? r[0].trim() : '');
+    const matchedWard = state.wards.find(w => w.name.toLowerCase() === rawWard.toLowerCase());
+    const wardName = matchedWard ? matchedWard.name : rawWard;
+
+    if (wardName && (!captureCompanionSummary || matchedWard)) {
+      periodCols.forEach(({ colIdx, periodKey }) => {
+        const val = (r[colIdx] || '').trim();
+        if (val) {
+          if (!grid[wardName]) grid[wardName] = {};
+          grid[wardName][periodKey] = val;
+        }
+      });
+    }
+
+    if (captureCompanionSummary && roleColIdx !== -1 && nameColIdx !== -1 && r[roleColIdx] && r[nameColIdx]) {
+      const rKey = r[roleColIdx].trim();
+      const rName = r[nameColIdx].trim();
+      if (rKey && rName && rKey.toUpperCase() !== 'TOTAL' && !state.companionRoles[rKey]) {
+        state.companionRoles[rKey] = rName;
+      }
+    }
+  });
+
+  return grid;
+}
+
 export async function syncGoogleSheetData({ manual = false, setStatusBadge, showToast, onDataReady } = {}) {
   if (state.isSyncing) return;
   state.isSyncing = true;
@@ -104,8 +201,8 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
       fetchPublishedTab(TAB_GIDS.COMPANION_ROLES, ['Companion Speakers', 'Companion Roles']),
       fetchPublishedTab(TAB_GIDS.THEMES, ['Themes']),
       fetchPublishedTab(TAB_GIDS.TALKS, ['Talks']),
-      fetchPublishedTab(TAB_GIDS.HC_SCHEDULE, ['Schedule', 'High Council Schedule']),
-      fetchPublishedTab(TAB_GIDS.COMP_SCHEDULE, ['Companion Schedule']),
+      fetchPublishedTab(TAB_GIDS.HC_SCHEDULE, ['Schedule (Multi-Year)', 'Schedule', 'High Council Schedule']),
+      fetchPublishedTab(TAB_GIDS.COMP_SCHEDULE, ['Companion Schedule (Multi-Year)', 'Companion Schedule']),
       fetchOverridesTab()
     ]);
 
@@ -171,125 +268,96 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
       console.warn('Companion Roles tab warning:', compRolesRes.reason);
     }
 
-    // 4. Parse Themes & Talks
+    // 4. Parse Themes & Talks (supports both "Year | Month | ..." and legacy "Month | ...")
+    const nextThemes = {};
+
     if (themesRes.status === 'fulfilled') {
-      const themeRows = parseCSV(themesRes.value).slice(1);
-      themeRows.forEach(r => {
-        const m = r[0] ? r[0].trim() : '';
-        const t = r[1] ? r[1].trim() : '';
-        if (m && MONTHS.includes(m)) {
-          if (!state.themes[m]) state.themes[m] = { theme: '', talks: [] };
-          state.themes[m].theme = t;
-        }
-      });
+      const rows = parseCSV(themesRes.value);
+      if (rows.length > 1) {
+        const header = rows[0].map(h => h.trim().toLowerCase());
+        const yIdx = header.findIndex(h => h === 'year');
+        const mIdx = header.findIndex(h => h === 'month');
+        const tIdx = header.findIndex(h => h.includes('theme'));
+
+        rows.slice(1).forEach(r => {
+          const yVal = yIdx !== -1 ? (r[yIdx] || '').trim() : '';
+          const mVal = (r[mIdx !== -1 ? mIdx : 0] || '').trim();
+          const tVal = (r[tIdx !== -1 ? tIdx : (yIdx !== -1 ? 2 : 1)] || '').trim();
+          const period = parsePeriod(mVal, yVal);
+          if (period && tVal) {
+            if (!nextThemes[period.key]) nextThemes[period.key] = { theme: '', talks: [] };
+            nextThemes[period.key].theme = tVal;
+          }
+        });
+      }
       coreSuccessCount++;
     } else {
       console.warn('Themes fetch warning:', themesRes.reason);
     }
 
     if (talksRes.status === 'fulfilled') {
-      const talkRows = parseCSV(talksRes.value).slice(1);
-      const monthTalks = {};
-      talkRows.forEach(r => {
-        const m = r[0] ? r[0].trim() : '';
-        const speaker = r[1] ? r[1].trim() : '';
-        const title = r[2] ? r[2].trim() : '';
-        const url = r[3] ? r[3].trim() : '';
-        if (m && title) {
-          if (!monthTalks[m]) monthTalks[m] = [];
-          monthTalks[m].push({ speaker, title, url });
-        }
-      });
-      Object.keys(monthTalks).forEach(m => {
-        if (!state.themes[m]) state.themes[m] = { theme: '', talks: [] };
-        state.themes[m].talks = monthTalks[m];
-      });
+      const rows = parseCSV(talksRes.value);
+      if (rows.length > 1) {
+        const header = rows[0].map(h => h.trim().toLowerCase());
+        const yIdx = header.findIndex(h => h === 'year');
+        const mIdx = header.findIndex(h => h === 'month');
+        const sIdx = header.findIndex(h => h.includes('speaker'));
+        const titleIdx = header.findIndex(h => h.includes('title'));
+        const urlIdx = header.findIndex(h => h.includes('url') || h.includes('link'));
+
+        const offset = yIdx !== -1 ? 1 : 0;
+        rows.slice(1).forEach(r => {
+          const yVal = yIdx !== -1 ? (r[yIdx] || '').trim() : '';
+          const mVal = (r[mIdx !== -1 ? mIdx : offset] || '').trim();
+          const speaker = (r[sIdx !== -1 ? sIdx : offset + 1] || '').trim();
+          const title = (r[titleIdx !== -1 ? titleIdx : offset + 2] || '').trim();
+          const url = (r[urlIdx !== -1 ? urlIdx : offset + 3] || '').trim();
+          const period = parsePeriod(mVal, yVal);
+          if (period && title) {
+            if (!nextThemes[period.key]) nextThemes[period.key] = { theme: '', talks: [] };
+            nextThemes[period.key].talks.push({ speaker, title, url });
+          }
+        });
+      }
       coreSuccessCount++;
     } else {
       console.warn('Talks fetch warning:', talksRes.reason);
     }
 
+    if (Object.keys(nextThemes).length > 0) {
+      state.themes = nextThemes;
+    }
+
     // 5. Parse High Council Schedule Grid
     if (hcScheduleRes.status === 'fulfilled') {
       const rows = parseCSV(hcScheduleRes.value);
-      if (rows.length > 1) {
-        const header = rows[0].map(h => h.trim());
-        const monthIndices = {};
-        MONTHS.forEach(m => {
-          const colIdx = header.findIndex(h => h.toLowerCase() === m.toLowerCase());
-          if (colIdx !== -1) monthIndices[m] = colIdx;
-        });
-
-        const newGrid = {};
-        rows.slice(1).forEach(r => {
-          const wardName = r[1] ? r[1].trim() : (r[0] ? r[0].trim() : '');
-          if (!wardName) return;
-          if (!newGrid[wardName]) newGrid[wardName] = {};
-          MONTHS.forEach(m => {
-            if (monthIndices[m] !== undefined && r[monthIndices[m]]) {
-              newGrid[wardName][m] = r[monthIndices[m]].trim();
-            }
-          });
-        });
-        if (Object.keys(newGrid).length > 0) {
-          state.hcScheduleGrid = newGrid;
-          coreSuccessCount++;
-        }
+      const newGrid = parseScheduleTab(rows);
+      if (Object.keys(newGrid).length > 0) {
+        state.hcScheduleGrid = newGrid;
+        coreSuccessCount++;
       }
     } else {
       console.warn('High Council schedule grid warning:', hcScheduleRes.reason);
     }
 
-    // 6. Parse Companion Schedule Grid (uses parsed wards above)
+    // 6. Parse Companion Schedule Grid
     if (compScheduleRes.status === 'fulfilled') {
       const rows = parseCSV(compScheduleRes.value);
-      if (rows.length > 1) {
-        const header = rows[0].map(h => h.trim());
-        const monthIndices = {};
-        MONTHS.forEach(m => {
-          const colIdx = header.findIndex(h => h.toLowerCase() === m.toLowerCase());
-          if (colIdx !== -1) monthIndices[m] = colIdx;
-        });
-
-        const roleColIdx = header.findIndex(h => h.toLowerCase() === 'role');
-        const nameColIdx = header.findIndex(h => h.toLowerCase() === 'name');
-
-        const newGrid = {};
-        rows.slice(1).forEach(r => {
-          const wardName = r[1] ? r[1].trim() : (r[0] ? r[0].trim() : '');
-          if (wardName && state.wards.some(w => w.name.toLowerCase() === wardName.toLowerCase())) {
-            if (!newGrid[wardName]) newGrid[wardName] = {};
-            MONTHS.forEach(m => {
-              if (monthIndices[m] !== undefined && r[monthIndices[m]]) {
-                newGrid[wardName][m] = r[monthIndices[m]].trim();
-              }
-            });
-          }
-
-          const rIdx = roleColIdx !== -1 ? roleColIdx : 13;
-          const nIdx = nameColIdx !== -1 ? nameColIdx : 15;
-          if (r[rIdx] && r[nIdx]) {
-            const rKey = r[rIdx].trim();
-            const rName = r[nIdx].trim();
-            if (rKey && rName && rKey.toUpperCase() !== 'TOTAL' && !state.companionRoles[rKey]) {
-              state.companionRoles[rKey] = rName;
-            }
-          }
-        });
-        if (Object.keys(newGrid).length > 0) {
-          state.compScheduleGrid = newGrid;
-          coreSuccessCount++;
-        }
+      const newGrid = parseScheduleTab(rows, { captureCompanionSummary: true });
+      if (Object.keys(newGrid).length > 0) {
+        state.compScheduleGrid = newGrid;
+        coreSuccessCount++;
       }
     } else {
       console.warn('Companion schedule grid warning:', compScheduleRes.reason);
     }
 
-    // 7. Parse Overrides Tab (Optional)
+    // 7. Parse Overrides Tab (Optional; supports optional Year column)
     if (overridesRes.status === 'fulfilled') {
       const rows = parseCSV(overridesRes.value);
       if (rows.length > 1) {
         const header = rows[0].map(h => h.trim().toLowerCase());
+        const yIdx = header.findIndex(h => h === 'year');
         const mIdx = header.findIndex(h => h.includes('month'));
         const wIdx = header.findIndex(h => h.includes('ward') || h.includes('unit'));
         const tIdx = header.findIndex(h => h.includes('role') || h.includes('type'));
@@ -299,12 +367,16 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
         if (mIdx !== -1 && wIdx !== -1) {
           const parsedOverrides = [];
           rows.slice(1).forEach(r => {
-            const m = (r[mIdx] || '').trim();
-            const w = (r[wIdx] || '').trim();
-            if (m && w) {
+            const yVal = yIdx !== -1 ? (r[yIdx] || '').trim() : '';
+            const mVal = (r[mIdx] || '').trim();
+            const wVal = (r[wIdx] || '').trim();
+            const period = parsePeriod(mVal, yVal);
+            if (period && wVal) {
               parsedOverrides.push({
-                month: m,
-                ward: w,
+                periodKey: period.key,
+                year: period.year,
+                month: period.month,
+                ward: wVal,
                 roleType: tIdx !== -1 ? (r[tIdx] || '').trim() : 'Companion',
                 replacement: rIdx !== -1 ? (r[rIdx] || '').trim() : '',
                 note: nIdx !== -1 ? (r[nIdx] || '').trim() : ''
@@ -316,6 +388,7 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
       }
     }
 
+    rebuildPeriods();
     state.isDataLoaded = true;
 
     if (coreSuccessCount === 0) {
@@ -342,6 +415,7 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
     if (onDataReady) onDataReady();
   } catch (err) {
     console.error('Google Sheet sync error:', err);
+    rebuildPeriods();
     state.isDataLoaded = true;
     state.lastSyncError = true;
     if (setStatusBadge) {

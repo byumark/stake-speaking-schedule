@@ -18,7 +18,7 @@ export const ORG_DEFINITIONS = {
 export const VALID_TABS = ['highCouncil', 'companion', 'ward', 'month'];
 
 const STORAGE_KEY = 'stakeScheduleState_v1';
-const DATA_CACHE_KEY = 'stakeScheduleDataCache_v1';
+const DATA_CACHE_KEY = 'stakeScheduleDataCache_v2';
 
 // -------------------------------------------------------------
 // Shared Dynamic Store & UI State
@@ -31,6 +31,7 @@ export const state = {
   hcScheduleGrid: {},
   compScheduleGrid: {},
   overrides: [],
+  periods: [],
   isDataLoaded: false,
   currentTab: 'highCouncil',
   currentSelection: '',
@@ -40,6 +41,131 @@ export const state = {
   isSyncing: false,
   lastSyncError: false
 };
+
+// -------------------------------------------------------------
+// Multi-Year Period Helpers (Canonical key: "YYYY-MM")
+// -------------------------------------------------------------
+export function parsePeriod(monthInput, yearInput = null) {
+  const rawMonth = String(monthInput || '').trim();
+  if (!rawMonth) return null;
+
+  // Support already-canonical "YYYY-MM"
+  const canonicalMatch = rawMonth.match(/^(\d{4})-(\d{2})$/);
+  if (canonicalMatch) {
+    const year = parseInt(canonicalMatch[1], 10);
+    const monthIndex = parseInt(canonicalMatch[2], 10) - 1;
+    if (monthIndex >= 0 && monthIndex < 12) {
+      return { key: rawMonth, year, month: MONTHS[monthIndex], monthIndex };
+    }
+    return null;
+  }
+
+  // Extract optional year embedded in month string (e.g. "January 2027" or "Jan 2027")
+  let embeddedYear = null;
+  const yearInMonth = rawMonth.match(/\b(20\d{2})\b/);
+  if (yearInMonth) {
+    embeddedYear = parseInt(yearInMonth[1], 10);
+  }
+
+  const cleanedMonth = rawMonth.replace(/\b20\d{2}\b/, '').trim().toLowerCase();
+  const monthIndex = MONTHS.findIndex(m => {
+    const ml = m.toLowerCase();
+    return ml === cleanedMonth || ml.slice(0, 3) === cleanedMonth;
+  });
+  if (monthIndex === -1) return null;
+
+  let year = embeddedYear;
+  if (year === null && yearInput !== null && yearInput !== undefined && String(yearInput).trim() !== '') {
+    const parsedYear = parseInt(String(yearInput).trim(), 10);
+    if (!Number.isNaN(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100) {
+      year = parsedYear;
+    }
+  }
+  if (year === null) {
+    year = new Date().getFullYear();
+  }
+
+  const key = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+  return { key, year, month: MONTHS[monthIndex], monthIndex };
+}
+
+export function getCurrentPeriodKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function isPeriodPast(periodOrKey) {
+  const p = typeof periodOrKey === 'string' ? parsePeriod(periodOrKey) : periodOrKey;
+  if (!p) return false;
+  const now = new Date();
+  const nowYear = now.getFullYear();
+  const nowMonth = now.getMonth();
+  return p.year < nowYear || (p.year === nowYear && p.monthIndex < nowMonth);
+}
+
+export function isPeriodCurrent(periodOrKey) {
+  const p = typeof periodOrKey === 'string' ? parsePeriod(periodOrKey) : periodOrKey;
+  if (!p) return false;
+  const now = new Date();
+  return p.year === now.getFullYear() && p.monthIndex === now.getMonth();
+}
+
+export function hasMultipleYears() {
+  const years = new Set(state.periods.map(p => p.year));
+  return years.size > 1;
+}
+
+export function formatPeriodLabel(periodOrKey, { forceYear = false } = {}) {
+  const p = typeof periodOrKey === 'string' ? parsePeriod(periodOrKey) : periodOrKey;
+  if (!p) return String(periodOrKey || '');
+  const nowYear = new Date().getFullYear();
+  if (forceYear || hasMultipleYears() || p.year !== nowYear) {
+    return `${p.month} ${p.year}`;
+  }
+  return p.month;
+}
+
+export function rebuildPeriods() {
+  const periodMap = new Map();
+  const addKey = (key) => {
+    if (!key || periodMap.has(key)) return;
+    const parsed = parsePeriod(key);
+    if (parsed) periodMap.set(parsed.key, parsed);
+  };
+
+  Object.values(state.hcScheduleGrid).forEach(wardMap => {
+    Object.entries(wardMap || {}).forEach(([k, val]) => {
+      if (val) addKey(k);
+    });
+  });
+
+  Object.values(state.compScheduleGrid).forEach(wardMap => {
+    Object.entries(wardMap || {}).forEach(([k, val]) => {
+      if (val) addKey(k);
+    });
+  });
+
+  Object.entries(state.themes).forEach(([k, data]) => {
+    if (data && ((data.theme && data.theme.trim()) || (data.talks && data.talks.length > 0))) {
+      addKey(k);
+    }
+  });
+
+  state.overrides.forEach(ov => {
+    if (ov.periodKey) addKey(ov.periodKey);
+  });
+
+  // Fallback if sheet had no populated periods yet
+  if (periodMap.size === 0) {
+    const year = new Date().getFullYear();
+    MONTHS.forEach(m => {
+      const p = parsePeriod(m, year);
+      if (p) periodMap.set(p.key, p);
+    });
+  }
+
+  state.periods = Array.from(periodMap.values()).sort((a, b) => a.key.localeCompare(b.key));
+}
 
 // -------------------------------------------------------------
 // Offline Cache Persistence
@@ -65,6 +191,7 @@ export function loadCachedSheetData() {
     if (cached.HC_SCHEDULE_GRID && typeof cached.HC_SCHEDULE_GRID === 'object') state.hcScheduleGrid = cached.HC_SCHEDULE_GRID;
     if (cached.COMP_SCHEDULE_GRID && typeof cached.COMP_SCHEDULE_GRID === 'object') state.compScheduleGrid = cached.COMP_SCHEDULE_GRID;
     if (Array.isArray(cached.OVERRIDES)) state.overrides = cached.OVERRIDES;
+    rebuildPeriods();
     return hasAnyScheduleData();
   } catch (e) {
     return false;
@@ -89,26 +216,11 @@ export function saveCachedSheetData() {
 }
 
 // -------------------------------------------------------------
-// Date, Ward & Escaping Helpers
+// Ward & Escaping Helpers
 // -------------------------------------------------------------
 export function getWardInfo(wardName) {
   const found = state.wards.find(w => w.name.trim().toLowerCase() === (wardName || '').trim().toLowerCase());
   return found || { name: wardName || 'Unknown Ward', building: '', address: '', time: '10:00 AM' };
-}
-
-export function getCurrentMonthName() {
-  return MONTHS[new Date().getMonth()] || MONTHS[0];
-}
-
-export function isMonthPast(monthName) {
-  const idx = MONTHS.indexOf(monthName);
-  if (idx === -1) return false;
-  return idx < new Date().getMonth();
-}
-
-export function isCurrentMonth(monthName) {
-  const idx = MONTHS.indexOf(monthName);
-  return idx !== -1 && idx === new Date().getMonth();
 }
 
 export function escapeHTML(str) {
@@ -192,9 +304,9 @@ export function saveState() {
 // -------------------------------------------------------------
 // Schedule Resolution with Overrides Support
 // -------------------------------------------------------------
-export function getEffectiveAssignment(wardName, month) {
-  const origHC = (state.hcScheduleGrid[wardName] && state.hcScheduleGrid[wardName][month]) || '';
-  const origCompRole = (state.compScheduleGrid[wardName] && state.compScheduleGrid[wardName][month]) || '';
+export function getEffectiveAssignment(wardName, periodKey) {
+  const origHC = (state.hcScheduleGrid[wardName] && state.hcScheduleGrid[wardName][periodKey]) || '';
+  const origCompRole = (state.compScheduleGrid[wardName] && state.compScheduleGrid[wardName][periodKey]) || '';
   const origCompName = origCompRole ? (state.companionRoles[origCompRole] || origCompRole) : '';
 
   let hc = origHC;
@@ -206,10 +318,10 @@ export function getEffectiveAssignment(wardName, month) {
   let compOverridden = false;
   let compNote = '';
 
-  let generalNotes = [];
+  const generalNotes = [];
 
   state.overrides.forEach(ov => {
-    if (ov.month.toLowerCase() === month.toLowerCase() && ov.ward.toLowerCase() === wardName.toLowerCase()) {
+    if (ov.periodKey === periodKey && ov.ward.toLowerCase() === wardName.toLowerCase()) {
       const type = ov.roleType.toLowerCase();
       if (type.includes('high council') || type === 'hc') {
         if (ov.replacement) {
