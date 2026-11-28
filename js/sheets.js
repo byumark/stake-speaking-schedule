@@ -201,8 +201,8 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
       fetchPublishedTab(TAB_GIDS.COMPANION_ROLES, ['Companion Speakers', 'Companion Roles']),
       fetchPublishedTab(TAB_GIDS.THEMES, ['Themes']),
       fetchPublishedTab(TAB_GIDS.TALKS, ['Talks']),
-      fetchPublishedTab(TAB_GIDS.HC_SCHEDULE, ['Schedule (Multi-Year)', 'Schedule', 'High Council Schedule']),
-      fetchPublishedTab(TAB_GIDS.COMP_SCHEDULE, ['Companion Schedule (Multi-Year)', 'Companion Schedule']),
+      fetchPublishedTab(TAB_GIDS.HC_SCHEDULE, ['Schedule', 'High Council Schedule']),
+      fetchPublishedTab(TAB_GIDS.COMP_SCHEDULE, ['Companion Schedule']),
       fetchOverridesTab()
     ]);
 
