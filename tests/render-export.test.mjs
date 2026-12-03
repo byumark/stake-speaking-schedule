@@ -241,4 +241,31 @@ test('copyScheduleToClipboard outputs accurate per-year ward times and overrides
   await copyScheduleToClipboard(showToast);
   assert.match(copiedText, /Missionary Prep Presidency Schedule/);
   assert.match(copiedText, /Prep Lead \(Sam Lee\)/);
+
+  // Silent override (hideSwap: true) renders without Updated/Swapped/Covered badges or notes
+  state.overrides = [
+    {
+      periodKey: `${yearNow}-12`,
+      year: yearNow,
+      month: 'December',
+      ward: 'Sandy 2nd',
+      roleType: 'Companion',
+      replacement: 'YW Pres',
+      note: 'Internal note',
+      hideSwap: true
+    }
+  ];
+  state.currentTab = 'ward';
+  state.currentSelection = 'Sandy 2nd';
+  renderCards();
+  const wardHtml = feedEl.toHTML();
+  assert.match(wardHtml, /Mary Smith/);
+  assert.doesNotMatch(wardHtml, />Updated</);
+  assert.doesNotMatch(wardHtml, /Internal note/);
+
+  // Original speaker (RS Pres) does NOT get a "Covered by" ghost card for a silent override
+  state.currentTab = 'companion';
+  state.currentSelection = 'RS Pres';
+  renderCards();
+  assert.doesNotMatch(feedEl.toHTML(), /Covered by Mary Smith/);
 });

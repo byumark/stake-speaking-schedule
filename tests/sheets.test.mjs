@@ -61,8 +61,9 @@ const FIXTURES = {
     'January,YW Pres,RS Pres'
   ].join('\n'),
   overrides: [
-    'Year,Month,Ward,Role,Replacement,Note',
-    '2026,December,Sandy 2nd,High Council,Brother Sub,"Covering, travel"'
+    'Year,Month,Ward,Role,Replacement,Note,Hide Swap Badge',
+    '2026,December,Sandy 2nd,High Council,Brother Sub,"Covering, travel",FALSE',
+    '2026,December,Mingo Branch,Companion,YM Pres,Preserved original assignment,TRUE'
   ].join('\n')
 };
 
@@ -141,6 +142,13 @@ test('syncGoogleSheetData parses all tabs, quoted CSV, per-year ward times, stat
     assert.equal(dec2026.hcOverridden, true);
     assert.equal(dec2026.hcNote, 'Covering, travel');
     assert.equal(dec2026.compName, 'Jane Doe');
+
+    // Silent override (Hide Swap Badge = TRUE) applies replacement without swap indicator or note
+    const mingoDec2026 = getEffectiveAssignment('Mingo Branch', '2026-12');
+    assert.equal(mingoDec2026.compRole, 'YM Pres');
+    assert.equal(mingoDec2026.compName, 'John Taylor');
+    assert.equal(mingoDec2026.compOverridden, false);
+    assert.equal(mingoDec2026.compNote, '');
 
     const jan2027 = getEffectiveAssignment('Sandy 2nd', '2027-01');
     assert.equal(jan2027.hc, 'Brother Beta');

@@ -1,7 +1,7 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '2.6';
+export const APP_VERSION = '2.7';
 export const APP_UPDATED = 'Dec 2, 2026';
 
 export const MONTHS = [
@@ -384,9 +384,9 @@ export function getEffectiveAssignment(wardName, periodKey) {
   const compWard = state.compScheduleGrid[wardName] || {};
 
   // Prefer year-specific override/grid cell if present, otherwise use the static 12-month template
-  const origHC = hcWard[periodKey] || (monthName && hcWard[monthName]) || '';
-  const origCompRole = compWard[periodKey] || (monthName && compWard[monthName]) || '';
-  const origCompName = origCompRole ? (state.companionRoles[origCompRole] || origCompRole) : '';
+  let origHC = hcWard[periodKey] || (monthName && hcWard[monthName]) || '';
+  let origCompRole = compWard[periodKey] || (monthName && compWard[monthName]) || '';
+  let origCompName = origCompRole ? (state.companionRoles[origCompRole] || origCompRole) : '';
 
   let hc = origHC;
   let hcOverridden = false;
@@ -402,20 +402,32 @@ export function getEffectiveAssignment(wardName, periodKey) {
   state.overrides.forEach(ov => {
     if (ov.periodKey === periodKey && ov.ward.toLowerCase() === wardName.toLowerCase()) {
       const type = ov.roleType.toLowerCase();
+      const isSilent = Boolean(ov.hideSwap);
       if (type.includes('high council') || type === 'hc') {
         if (ov.replacement) {
           hc = ov.replacement;
-          hcOverridden = (hc.toLowerCase() !== origHC.toLowerCase());
+          if (isSilent) {
+            origHC = hc;
+            hcOverridden = false;
+          } else {
+            hcOverridden = (hc.toLowerCase() !== origHC.toLowerCase());
+          }
         }
-        if (ov.note) hcNote = ov.note;
+        if (ov.note && !isSilent) hcNote = ov.note;
       } else if (type.includes('companion') || type === 'comp') {
         if (ov.replacement) {
           compRole = ov.replacement;
           compName = state.companionRoles[ov.replacement] || ov.replacement;
-          compOverridden = (compRole.toLowerCase() !== origCompRole.toLowerCase());
+          if (isSilent) {
+            origCompRole = compRole;
+            origCompName = compName;
+            compOverridden = false;
+          } else {
+            compOverridden = (compRole.toLowerCase() !== origCompRole.toLowerCase());
+          }
         }
-        if (ov.note) compNote = ov.note;
-      } else {
+        if (ov.note && !isSilent) compNote = ov.note;
+      } else if (!isSilent) {
         const msg = [ov.replacement, ov.note].filter(Boolean).join(' — ');
         if (msg) generalNotes.push(msg);
       }

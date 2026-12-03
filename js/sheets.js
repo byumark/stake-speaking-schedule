@@ -433,6 +433,7 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
         const tIdx = header.findIndex(h => h.includes('role') || h.includes('type'));
         const rIdx = header.findIndex(h => h.includes('replacement') || h.includes('speaker') || h.includes('sub'));
         const nIdx = header.findIndex(h => h.includes('note') || h.includes('reason'));
+        const hIdx = header.findIndex(h => h.includes('hide') || h.includes('silent') || h.includes('quiet'));
 
         if (mIdx !== -1 && wIdx !== -1) {
           const parsedOverrides = [];
@@ -442,6 +443,8 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
             const wVal = (r[wIdx] || '').trim();
             const period = parsePeriod(mVal, yVal);
             if (period && wVal) {
+              const rawHide = hIdx !== -1 ? (r[hIdx] || '').trim().toLowerCase() : '';
+              const hideSwap = ['true', 'yes', 'y', '1', 'hide', 'silent'].includes(rawHide);
               parsedOverrides.push({
                 periodKey: period.key,
                 year: period.year,
@@ -449,7 +452,8 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
                 ward: wVal,
                 roleType: tIdx !== -1 ? (r[tIdx] || '').trim() : 'Companion',
                 replacement: rIdx !== -1 ? (r[rIdx] || '').trim() : '',
-                note: nIdx !== -1 ? (r[nIdx] || '').trim() : ''
+                note: nIdx !== -1 ? (r[nIdx] || '').trim() : '',
+                hideSwap
               });
             }
           });

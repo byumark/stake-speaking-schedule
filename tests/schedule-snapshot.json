@@ -1,0 +1,807 @@
+{
+  "wards": [
+    {
+      "name": "Fairoaks",
+      "building": "East Building",
+      "address": "586 E 8400 S",
+      "timesByYear": {
+        "2026": "12:00 PM"
+      }
+    },
+    {
+      "name": "Hidden Creek",
+      "building": "East Building",
+      "address": "586 E 8400 S",
+      "timesByYear": {
+        "2026": "10:30 AM"
+      }
+    },
+    {
+      "name": "Mingo Branch",
+      "building": "Mingo Building",
+      "address": "50 E 9000 S",
+      "timesByYear": {
+        "2026": "10:15 AM"
+      }
+    },
+    {
+      "name": "Pioneer",
+      "building": "Stake Center",
+      "address": "8650 S 220 E",
+      "timesByYear": {
+        "2026": "9:00 AM"
+      }
+    },
+    {
+      "name": "Riverbend",
+      "building": "Stake Center",
+      "address": "8650 S 220 E",
+      "timesByYear": {
+        "2026": "10:30 AM"
+      }
+    },
+    {
+      "name": "Sandy 1st",
+      "building": "Stake Center",
+      "address": "8650 S 220 E",
+      "timesByYear": {
+        "2026": "12:00 PM"
+      }
+    },
+    {
+      "name": "Sandy 2nd",
+      "building": "East Building",
+      "address": "586 E 8400 S",
+      "timesByYear": {
+        "2026": "9:00 AM"
+      }
+    }
+  ],
+  "highCouncil": [
+    "Barry Webster",
+    "Dale Fairbanks",
+    "Elliot Morris",
+    "Jeff Olson",
+    "Jeremy Wright",
+    "Landry Redd",
+    "Mark Hatch",
+    "Mark Mills",
+    "Pete Wangsgard",
+    "Peter Lundgren",
+    "Rahn Rampton",
+    "Ryan Mills"
+  ],
+  "companionSpeakers": [
+    {
+      "role": "Primary 1st",
+      "name": "Kara Olson",
+      "organization": "Primary"
+    },
+    {
+      "role": "Primary 2nd",
+      "name": "Marie Sherrod",
+      "organization": "Primary"
+    },
+    {
+      "role": "Primary Pres",
+      "name": "Emily Christensen",
+      "organization": "Primary"
+    },
+    {
+      "role": "Primary Sec",
+      "name": "Amy Godfrey",
+      "organization": "Primary"
+    },
+    {
+      "role": "RS 1st",
+      "name": "Kay Rausch",
+      "organization": "Relief Society"
+    },
+    {
+      "role": "RS 2nd",
+      "name": "Emily Dansereau",
+      "organization": "Relief Society"
+    },
+    {
+      "role": "RS Pres",
+      "name": "Jennifer Wright",
+      "organization": "Relief Society"
+    },
+    {
+      "role": "RS Sec",
+      "name": "Rebekah Cowdell",
+      "organization": "Relief Society"
+    },
+    {
+      "role": "SS 1st",
+      "name": "Matt Wariner",
+      "organization": "Sunday School"
+    },
+    {
+      "role": "SS 2nd",
+      "name": "Rick Rasmussen",
+      "organization": "Sunday School"
+    },
+    {
+      "role": "Stake Asst Clerk",
+      "name": "Jon Taylor",
+      "organization": "Stake Clerks & Sec"
+    },
+    {
+      "role": "Stake Clerk",
+      "name": "Andrew Hyde",
+      "organization": "Stake Clerks & Sec"
+    },
+    {
+      "role": "Stake Exec Sec",
+      "name": "Jon Godfrey",
+      "organization": "Stake Clerks & Sec"
+    },
+    {
+      "role": "YM 1st",
+      "name": "Thomas Harris",
+      "organization": "Young Men"
+    },
+    {
+      "role": "YM 2nd",
+      "name": "Matt Baker",
+      "organization": "Young Men"
+    },
+    {
+      "role": "YM Sec",
+      "name": "Cedric Piangnee",
+      "organization": "Young Men"
+    },
+    {
+      "role": "YW 1st",
+      "name": "Whitney Boyer",
+      "organization": "Young Women"
+    },
+    {
+      "role": "YW 2nd",
+      "name": "Kara Aina",
+      "organization": "Young Women"
+    },
+    {
+      "role": "YW Pres",
+      "name": "Alyssa Schoessow",
+      "organization": "Young Women"
+    },
+    {
+      "role": "YW Sec",
+      "name": "Kelly Wight",
+      "organization": "Young Women"
+    }
+  ],
+  "hcScheduleGrid": {
+    "Fairoaks": {
+      "January": "Barry Webster",
+      "February": "Jeremy Wright",
+      "March": "Pete Wangsgard",
+      "April": "Landry Redd",
+      "May": "Rahn Rampton",
+      "June": "Elliot Morris",
+      "July": "Mark Mills",
+      "August": "Peter Lundgren",
+      "September": "Ryan Mills",
+      "October": "Dale Fairbanks",
+      "November": "Mark Hatch",
+      "December": "Jeff Olson"
+    },
+    "Hidden Creek": {
+      "January": "Elliot Morris",
+      "February": "Mark Mills",
+      "March": "Peter Lundgren",
+      "April": "Ryan Mills",
+      "May": "Dale Fairbanks",
+      "June": "Mark Hatch",
+      "July": "Jeff Olson",
+      "August": "Barry Webster",
+      "September": "Jeremy Wright",
+      "October": "Pete Wangsgard",
+      "November": "Landry Redd",
+      "December": "Rahn Rampton"
+    },
+    "Mingo Branch": {
+      "January": "Pete Wangsgard",
+      "February": "Landry Redd",
+      "March": "Rahn Rampton",
+      "April": "Elliot Morris",
+      "May": "Mark Mills",
+      "June": "Peter Lundgren",
+      "July": "Ryan Mills",
+      "August": "Dale Fairbanks",
+      "September": "Mark Hatch",
+      "October": "Jeff Olson",
+      "November": "Barry Webster",
+      "December": "Jeremy Wright"
+    },
+    "Pioneer": {
+      "January": "Dale Fairbanks",
+      "February": "Mark Hatch",
+      "March": "Jeff Olson",
+      "April": "Barry Webster",
+      "May": "Jeremy Wright",
+      "June": "Pete Wangsgard",
+      "July": "Landry Redd",
+      "August": "Rahn Rampton",
+      "September": "Elliot Morris",
+      "October": "Mark Mills",
+      "November": "Peter Lundgren",
+      "December": "Ryan Mills"
+    },
+    "Riverbend": {
+      "January": "Mark Mills",
+      "February": "Peter Lundgren",
+      "March": "Ryan Mills",
+      "April": "Dale Fairbanks",
+      "May": "Mark Hatch",
+      "June": "Jeff Olson",
+      "July": "Barry Webster",
+      "August": "Jeremy Wright",
+      "September": "Pete Wangsgard",
+      "October": "Landry Redd",
+      "November": "Rahn Rampton",
+      "December": "Elliot Morris"
+    },
+    "Sandy 1st": {
+      "January": "Ryan Mills",
+      "February": "Dale Fairbanks",
+      "March": "Mark Hatch",
+      "April": "Jeff Olson",
+      "May": "Barry Webster",
+      "June": "Jeremy Wright",
+      "July": "Pete Wangsgard",
+      "August": "Landry Redd",
+      "September": "Rahn Rampton",
+      "October": "Elliot Morris",
+      "November": "Mark Mills",
+      "December": "Peter Lundgren"
+    },
+    "Sandy 2nd": {
+      "January": "Jeff Olson",
+      "February": "Barry Webster",
+      "March": "Jeremy Wright",
+      "April": "Pete Wangsgard",
+      "May": "Landry Redd",
+      "June": "Rahn Rampton",
+      "July": "Elliot Morris",
+      "August": "Mark Mills",
+      "September": "Peter Lundgren",
+      "October": "Ryan Mills",
+      "November": "Dale Fairbanks",
+      "December": "Mark Hatch"
+    }
+  },
+  "compScheduleGrid": {
+    "Fairoaks": {
+      "January": "Primary 1st",
+      "February": "RS 2nd",
+      "March": "YW 2nd",
+      "April": "RS 1st",
+      "May": "YW 1st",
+      "June": "Primary 2nd",
+      "July": "RS Pres",
+      "August": "YW Pres",
+      "September": "Primary Pres",
+      "October": "YM 2nd",
+      "November": "SS 1st",
+      "December": "SS 2nd"
+    },
+    "Hidden Creek": {
+      "January": "RS 1st",
+      "February": "YW 1st",
+      "March": "Primary 2nd",
+      "April": "RS Pres",
+      "May": "YW Pres",
+      "June": "Primary Pres",
+      "July": "YM 2nd",
+      "August": "SS 1st",
+      "September": "SS 2nd",
+      "October": "Stake Exec Sec",
+      "November": "YM Sec",
+      "December": "YM 1st"
+    },
+    "Pioneer": {
+      "January": "YW Sec",
+      "February": "Primary Sec",
+      "March": "RS Sec",
+      "April": "Primary 1st",
+      "May": "RS 2nd",
+      "June": "YW 2nd",
+      "July": "RS 1st",
+      "August": "YW 1st",
+      "September": "Primary 2nd",
+      "October": "RS Pres",
+      "November": "YW Pres",
+      "December": "Primary Pres"
+    },
+    "Riverbend": {
+      "January": "Stake Exec Sec",
+      "February": "YM Sec",
+      "March": "YM 1st",
+      "April": "YW Sec",
+      "May": "Primary Sec",
+      "June": "RS Sec",
+      "July": "Primary 1st",
+      "August": "RS 2nd",
+      "September": "YW 2nd",
+      "October": "RS 1st",
+      "November": "YW 1st",
+      "December": "Primary 2nd"
+    },
+    "Sandy 1st": {
+      "January": "YM 2nd",
+      "February": "SS 1st",
+      "March": "SS 2nd",
+      "April": "Stake Asst Clerk",
+      "May": "YM Sec",
+      "June": "YM 1st",
+      "July": "YW Sec",
+      "August": "Primary Sec",
+      "September": "RS Sec",
+      "October": "Primary 1st",
+      "November": "RS 2nd",
+      "December": "YW 2nd"
+    },
+    "Sandy 2nd": {
+      "January": "RS Pres",
+      "February": "YW Pres",
+      "March": "Primary Pres",
+      "April": "YM 2nd",
+      "May": "SS 1st",
+      "June": "SS 2nd",
+      "July": "Stake Clerk",
+      "August": "YM Sec",
+      "September": "YM 1st",
+      "October": "YW Sec",
+      "November": "Primary Sec",
+      "December": "RS Sec"
+    }
+  },
+  "themes": {
+    "2026-01": {
+      "theme": "Invite Jesus Christ into Your Life",
+      "talks": [
+        {
+          "speaker": "D. Todd Christofferson",
+          "title": "Look to God and Live",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/45christofferson?lang=eng"
+        },
+        {
+          "speaker": "Patrick Kearon",
+          "title": "Jesus Christ and Your New Beginning",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/31kearon?lang=eng"
+        },
+        {
+          "speaker": "Tracy Y. Browning",
+          "title": "Tune Your Heart to Jesus Christ: The Sacred Gift of Primary Music",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/13browning?lang=eng"
+        },
+        {
+          "speaker": "John D. Amos",
+          "title": "The Good News Recipe",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/56amos?lang=eng"
+        }
+      ]
+    },
+    "2026-02": {
+      "theme": "The Family is Ordained of God",
+      "talks": [
+        {
+          "speaker": "Dallin H. Oaks",
+          "title": "The Family-Centered Gospel of Jesus Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/58oaks?lang=eng"
+        },
+        {
+          "speaker": "Ronald A. Rasband",
+          "title": "The Family Proclamation—Words from God",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/21rasband?lang=eng"
+        },
+        {
+          "speaker": "Brik V. Eyre",
+          "title": "Know Who You Really Are",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/15eyre?lang=eng"
+        }
+      ]
+    },
+    "2026-03": {
+      "theme": "Love One Another",
+      "talks": [
+        {
+          "speaker": "Gerrit W. Gong",
+          "title": "No One Sits Alone",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/25gong?lang=eng"
+        },
+        {
+          "speaker": "J. Anette Dennis",
+          "title": "Cheering Each Other On",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/32dennis?lang=eng"
+        },
+        {
+          "speaker": "William K. Jackson",
+          "title": "Remembering the Sheep",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/34jackson?lang=eng"
+        },
+        {
+          "speaker": "Peter M. Johnson",
+          "title": "The Power of Ministering to the One",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/44johnson?lang=eng"
+        }
+      ]
+    },
+    "2026-04": {
+      "theme": "Humble Seekers of Happiness",
+      "talks": [
+        {
+          "speaker": "David A. Bednar",
+          "title": "They Are Their Own Judges",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/51bednar?lang=eng"
+        },
+        {
+          "speaker": "Matthew S. Holland",
+          "title": "Forsake Not Your Own Mercy",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/53holland?lang=eng"
+        },
+        {
+          "speaker": "Carlos A. Godoy",
+          "title": "Smiling Faces and Grateful Hearts",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/54godoy?lang=eng"
+        },
+        {
+          "speaker": "Michael Cziesla",
+          "title": "Simplicity in Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/26cziesla?lang=eng"
+        }
+      ]
+    },
+    "2026-05": {
+      "theme": "Strengthened in Christ",
+      "talks": [
+        {
+          "speaker": "Henry B. Eyring",
+          "title": "Proved and Strengthened in Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/47eyring?lang=eng"
+        },
+        {
+          "speaker": "Neil L. Andersen",
+          "title": "The Atoning Love of Jesus Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/35andersen?lang=eng"
+        },
+        {
+          "speaker": "Dale G. Renlund",
+          "title": "Taking on the Name of Jesus Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/55renlund?lang=eng"
+        },
+        {
+          "speaker": "B. Corey Cuvelier",
+          "title": "The Name by Which Ye Are Called",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/52cuvelier?lang=eng"
+        }
+      ]
+    },
+    "2026-06": {
+      "theme": "With All Your Heart",
+      "talks": [
+        {
+          "speaker": "Dieter F. Uchtdorf",
+          "title": "Do Your Part with All Your Heart",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/16uchtdorf?lang=eng"
+        },
+        {
+          "speaker": "Ulisses Soares",
+          "title": "Adorned with the Virtue of Temperance",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/43soares?lang=eng"
+        },
+        {
+          "speaker": "Ronald M. Barcellos",
+          "title": "The Lord Looketh on the Heart",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/14barcellos?lang=eng"
+        },
+        {
+          "speaker": "Kevin G. Brown",
+          "title": "The Eternal Gift of Testimony",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2025/10/24brown?lang=eng"
+        }
+      ]
+    },
+    "2026-07": {
+      "theme": "Called To Serve",
+      "talks": [
+        {
+          "speaker": "Patrick Kearon",
+          "title": "About His Business",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/13kearon?lang=eng"
+        },
+        {
+          "speaker": "Gary E. Stevenson",
+          "title": "Lost Luggage",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/23stevenson?lang=eng"
+        },
+        {
+          "speaker": "Susan H. Porter",
+          "title": "Here Am I, Send Me",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/54porter?lang=eng"
+        },
+        {
+          "speaker": "Kristin M. Yee",
+          "title": "That Ye Love One Another",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/14yee?lang=eng"
+        }
+      ]
+    },
+    "2026-08": {
+      "theme": "Becoming Like Christ",
+      "talks": [
+        {
+          "speaker": "D. Todd Christofferson",
+          "title": "The Character of Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/51christofferson?lang=eng"
+        },
+        {
+          "speaker": "David A. Bednar",
+          "title": "All Who Have Endured Valiantly",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/16bednar?lang=eng"
+        },
+        {
+          "speaker": "Gérald Caussé",
+          "title": "Love All; Love Each",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/27causse?lang=eng"
+        },
+        {
+          "speaker": "Ulisses Soares",
+          "title": "Jesus Christ—the True Vine",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/210soares?lang=eng"
+        }
+      ]
+    },
+    "2026-09": {
+      "theme": "Lifelong Discipleship",
+      "talks": [
+        {
+          "speaker": "Clark G. Gilbert",
+          "title": "Come Home",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/15gilbert?lang=eng"
+        },
+        {
+          "speaker": "Eduardo F. Ortega",
+          "title": "Christ—Author and Finisher of Our Faith",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/24ortega?lang=eng"
+        },
+        {
+          "speaker": "Wan-Liang Wu",
+          "title": "I Will Give Away All My Sins to Know Thee",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/25wu?lang=eng"
+        }
+      ]
+    },
+    "2026-10": {
+      "theme": "Christ is Risen",
+      "talks": [
+        {
+          "speaker": "Dallin H. Oaks",
+          "title": "Alive in Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/49oaks?lang=eng"
+        },
+        {
+          "speaker": "Dieter F. Uchtdorf",
+          "title": "Encounter at the Empty Tomb",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/41uchtdorf?lang=eng"
+        },
+        {
+          "speaker": "Ronald A. Rasband",
+          "title": "He Is Risen",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/45rasband?lang=eng"
+        }
+      ]
+    },
+    "2026-11": {
+      "theme": "The Power of the Atonement of Jesus Christ",
+      "talks": [
+        {
+          "speaker": "Dale G. Renlund",
+          "title": "Because of Jesus Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/46renlund?lang=eng"
+        },
+        {
+          "speaker": "David J. Wunderli",
+          "title": "Jesus Christ Is Not Our Burden; He Is Our Relief",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/26wunderli?lang=eng"
+        },
+        {
+          "speaker": "Aaron T. Hall",
+          "title": "I Glory in My Jesus",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/53hall?lang=eng"
+        }
+      ]
+    },
+    "2026-12": {
+      "theme": "The Joy of Covenants",
+      "talks": [
+        {
+          "speaker": "Quentin L. Cook",
+          "title": "Keys, Covenants, and Easter",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/56cook?lang=eng"
+        },
+        {
+          "speaker": "Gerrit W. Gong",
+          "title": "Tis Eastertide: No One Walks Alone",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/58gong?lang=eng"
+        },
+        {
+          "speaker": "Neil L. Andersen",
+          "title": "Eternal Marriage Is an Eternal Journey",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/55andersen?lang=eng"
+        },
+        {
+          "speaker": "Thierry K. Mutombo",
+          "title": "The Joy of a Covenant Relationship with God",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/04/47mutombo?lang=eng"
+        }
+      ]
+    },
+    "2027-01": {
+      "theme": "Faith in Jesus Christ",
+      "talks": [
+        {
+          "speaker": "Dallin H. Oaks",
+          "title": "The Gospel of Jesus Christ Is for All",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/49oaks?lang=eng"
+        },
+        {
+          "speaker": "Gérald Caussé",
+          "title": "The Gift of Testimony",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/14causse?lang=eng"
+        },
+        {
+          "speaker": "Dale G. Renlund",
+          "title": "\"How Long Will It Be Ere They Believe Me?\"",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/21renlund?lang=eng"
+        },
+        {
+          "speaker": "Neil L. Andersen",
+          "title": "Courage Born of Our Faith in Jesus Christ",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/43andersen?lang=eng"
+        }
+      ]
+    },
+    "2027-02": {
+      "theme": "Walk with Integrity and Wisdom",
+      "talks": [
+        {
+          "speaker": "D. Todd Christofferson",
+          "title": "O Be Wise",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/19christofferson?lang=eng"
+        },
+        {
+          "speaker": "Ulisses Soares",
+          "title": "A Higher and Holier Fast",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/17soares?lang=eng"
+        },
+        {
+          "speaker": "Vaiangina Sikahema",
+          "title": "Prophets, Seers, and Revelators",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/15sikahema?lang=eng"
+        },
+        {
+          "speaker": "Quentin L. Cook",
+          "title": "Integrity and Virtue Lead to Happiness",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/46cook?lang=eng"
+        }
+      ]
+    },
+    "2027-03": {
+      "theme": "Bound to God Through Covenants",
+      "talks": [
+        {
+          "speaker": "Gerrit W. Gong",
+          "title": "Come to the Lord in His Holy House",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/12gong?lang=eng"
+        },
+        {
+          "speaker": "David A. Bednar",
+          "title": "Sealed by the Holy Spirit of Promise",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/54bednar?lang=eng"
+        },
+        {
+          "speaker": "Jeremiah J. Morgan",
+          "title": "The Infinite Power of God in Our Covenants",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/25morgan?lang=eng"
+        }
+      ]
+    },
+    "2027-04": {
+      "theme": "Lifted and Delivered in Christ",
+      "talks": [
+        {
+          "speaker": "Tamara W. Runia",
+          "title": "The Sculpting of Our Souls",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/13runia?lang=eng"
+        },
+        {
+          "speaker": "Patrick Kearon",
+          "title": "Jesus Lives to Lift",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/27kearon?lang=eng"
+        },
+        {
+          "speaker": "Henry B. Eyring",
+          "title": "\"Fear Not, I Am with Thee\"",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/41eyring?lang=eng"
+        },
+        {
+          "speaker": "Kevin J. Hathaway",
+          "title": "Jesus Christ Is the Great Deliverer!",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/16hathaway?lang=eng"
+        }
+      ]
+    },
+    "2027-05": {
+      "theme": "Peacemakers in Christ",
+      "talks": [
+        {
+          "speaker": "Dieter F. Uchtdorf",
+          "title": "Christ-Centered Unity",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/51uchtdorf?lang=eng"
+        },
+        {
+          "speaker": "Timothy L. Farnes",
+          "title": "Divine Appointments",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/22farnes?lang=eng"
+        },
+        {
+          "speaker": "Clark G. Gilbert",
+          "title": "Teach Truth with Love",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/59gilbert?lang=eng"
+        }
+      ]
+    },
+    "2027-06": {
+      "theme": "Love and Invite God's Children",
+      "talks": [
+        {
+          "speaker": "Ronald A. Rasband",
+          "title": "Love Like Jesus",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/210rasband?lang=eng"
+        },
+        {
+          "speaker": "Sean Douglas",
+          "title": "The Hour of Your Mission Is Come",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/18douglas?lang=eng"
+        },
+        {
+          "speaker": "Hutch U. Fale",
+          "title": "I Am a Child of God",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/26fale?lang=eng"
+        },
+        {
+          "speaker": "Gary E. Stevenson",
+          "title": "Fruit to Make One Happy",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/57stevenson?lang=eng"
+        },
+        {
+          "speaker": "Gabriel W. Reid",
+          "title": "You Are Good Enough to Teach",
+          "url": "https://www.churchofjesuschrist.org/study/general-conference/2026/10/58reid?lang=eng"
+        }
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "periodKey": "2026-12",
+      "ward": "Hidden Creek",
+      "roleType": "Companion",
+      "replacement": "Stake Clerk",
+      "note": "Preserved original Dec 2026 assignment",
+      "hideSwap": true
+    },
+    {
+      "periodKey": "2026-12",
+      "ward": "Pioneer",
+      "roleType": "Companion",
+      "replacement": "Primary Sec",
+      "note": "Preserved original Dec 2026 assignment",
+      "hideSwap": true
+    }
+  ]
+}

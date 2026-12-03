@@ -1,0 +1,72 @@
+name: Verify Schedule & Live Sheet
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Runs daily at 13:00 UTC (6:00 AM MST / 7:00 AM MDT)
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+    inputs:
+      update_snapshot:
+        description: 'Refresh tests/schedule-snapshot.json from the live Google Sheet (after intentional sheet edits)'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  unit-tests:
+    name: Unit & Render Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run Node test suite
+        run: node --test tests/*.test.mjs
+
+  verify-live-sheet:
+    name: Live Google Sheet Integrity & Drift Check
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.update_snapshot != true)
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check live Google Sheet integrity and snapshot drift
+        run: node tests/verify-live-sheet.mjs --fail-on-drift
+
+  refresh-snapshot:
+    name: Refresh Baseline Snapshot
+    if: github.event_name == 'workflow_dispatch' && inputs.update_snapshot == true
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Save verified live sheet snapshot
+        run: node tests/verify-live-sheet.mjs --save-snapshot
+      - name: Commit updated snapshot if changed
+        run: |
+          if git diff --quiet tests/schedule-snapshot.json; then
+            echo "Snapshot is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/schedule-snapshot.json
+          git commit -m "chore: refresh verified Google Sheet baseline snapshot"
+          git push

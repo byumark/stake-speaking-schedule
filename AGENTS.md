@@ -17,7 +17,10 @@ Static GitHub Pages web app for a Stake Speaking Schedule, backed by a public Go
 - `js/export.js` — Plain-text clipboard export (`copyScheduleToClipboard`) and Web Share API / share-link copy (`shareCurrentView`).
 - `js/app.js` — `DOMContentLoaded` bootstrap, cache hydration, dropdown population, event wiring/delegation, Guidelines modal (with dynamic Mingo Branch time).
 - `tests/*.test.mjs` — Offline syntax check + unit/integration/smoke tests (`.mjs` avoids needing `package.json`).
-- `tests/verify-live-sheet.mjs` — On-demand live Google Sheet validator (fetches real published CSVs and runs `validateScheduleData`).
+- `tests/snapshot.mjs` — Canonical schedule snapshot builder (`buildScheduleSnapshot`) and diff engine (`diffSnapshots`).
+- `tests/schedule-snapshot.json` — Verified Git-tracked baseline snapshot of the live Google Sheet used for drift detection.
+- `tests/verify-live-sheet.mjs` — Live Google Sheet integrity & drift validator (`--save-snapshot`, `--fail-on-drift`).
+- `.github/workflows/verify-sheet.yml` — GitHub Actions CI: runs unit tests on push/PR, runs daily live-sheet integrity + snapshot drift checks (emailing on failure), and offers a manual `update_snapshot` workflow input.
 - `.githooks/pre-commit`, `.githooks/pre-push` — Run `node --test tests/*.test.mjs`.
 
 ## Commands
@@ -25,8 +28,14 @@ Static GitHub Pages web app for a Stake Speaking Schedule, backed by a public Go
 # Run full test suite (includes `node --check` on all js/*.js)
 node --test tests/*.test.mjs
 
-# Validate the live published Google Sheet data end-to-end
+# Validate the live published Google Sheet data end-to-end (and show any snapshot diff)
 node tests/verify-live-sheet.mjs
+
+# Fail if the live Google Sheet drifted from tests/schedule-snapshot.json
+node tests/verify-live-sheet.mjs --fail-on-drift
+
+# Update tests/schedule-snapshot.json after intentional Google Sheet edits
+node tests/verify-live-sheet.mjs --save-snapshot
 
 # Local preview (must use HTTP; ES modules fail over file://)
 python3 -m http.server 8000
@@ -39,7 +48,7 @@ git config core.hooksPath .githooks
 - **Web Source Spreadsheet ID:** `1qSdJqlsYkEYSQduHuq1apx4bG8ztS3l3yxXjRByT2MQ` (`"Stake Speaking Schedule - Web Source"`).
 - **Tab contracts & GIDs** (configured in `js/sheets.js` `TAB_GIDS`):
   - `Schedule` (`1849874196`) & `Companion Schedule` (`2009813730`): Static 12-row (`January`–`December`) templates (`Month | <Ward names>`), stored by month name in `hcScheduleGrid` / `compScheduleGrid`. Also supports explicit `Year | Month` rows (`YYYY-MM` keys take precedence) and legacy horizontal layout.
-  - `Themes` (`2`), `Talks` (`3`), `Overrides` (`1142738936`): Year-scoped (`Year | Month | ...`). Populated `Themes`/`Talks`/`Overrides` determine active `state.periods` (`YYYY-MM`). `Overrides` is fetched via `gviz` by tab name.
+  - `Themes` (`2`), `Talks` (`3`), `Overrides` (`1142738936`): Year-scoped (`Year | Month | ...`). Populated `Themes`/`Talks`/`Overrides` determine active `state.periods` (`YYYY-MM`). `Overrides` is fetched via `gviz` by tab name and supports an optional `Hide Swap Badge` boolean column (`hideSwap`) for silent schedule overrides without swap badges or internal notes.
   - `Wards` (`1`): Supports year-labeled time columns (`2026 Time`, `2027 Time`, ...) parsed into `ward.timesByYear`, falling back to `ward.time` or `'10:00 AM'`, with conditional formatting flagging same-building/same-time collisions.
   - `High Council` (`2002153882`), `Companion Speakers` (`2014075500`): Rosters. `Companion Speakers` (`Role | Name | Organization`) maps role keys -> display names and dynamically drives `state.orgDefinitions` & dropdown order (falling back to `ORG_DEFINITIONS` if `Organization` is absent).
 - **Sheet conventions:**

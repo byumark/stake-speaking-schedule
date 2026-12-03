@@ -269,6 +269,25 @@ test('getEffectiveAssignment pairs 12-month template across years and isolates o
   // Explicit YYYY-MM grid cell takes precedence over static month template
   const feb2027 = getEffectiveAssignment('Sandy 2nd', '2027-02');
   assert.equal(feb2027.hc, 'Brother Explicit');
+
+  // Silent override (hideSwap: true) replaces speaker cleanly with no swap badge, strike-through, or note
+  state.overrides.push({
+    periodKey: '2027-01',
+    year: 2027,
+    month: 'January',
+    ward: 'Sandy 2nd',
+    roleType: 'Companion',
+    replacement: 'YW Pres',
+    note: 'Internal clerk note',
+    hideSwap: true
+  });
+  const silentJan2027 = getEffectiveAssignment('Sandy 2nd', '2027-01');
+  assert.equal(silentJan2027.compRole, 'YW Pres');
+  assert.equal(silentJan2027.compName, 'Mary Smith');
+  assert.equal(silentJan2027.origCompRole, 'YW Pres');
+  assert.equal(silentJan2027.origCompName, 'Mary Smith');
+  assert.equal(silentJan2027.compOverridden, false);
+  assert.equal(silentJan2027.compNote, '');
 });
 
 test('escapeHTML sanitizes all special HTML characters', () => {
