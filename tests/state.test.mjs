@@ -4,13 +4,18 @@ import assert from 'node:assert/strict';
 import {
   state,
   MONTHS,
+  ORG_DEFINITIONS,
+  LOOKAHEAD_MONTHS,
   parsePeriod,
   getCurrentPeriodKey,
   isPeriodPast,
   isPeriodCurrent,
   hasMultipleYears,
   formatPeriodLabel,
+  hasStaticScheduleTemplate,
   rebuildPeriods,
+  getOrgKeyForName,
+  getOrgDefinitions,
   getWardInfo,
   getWardTime,
   escapeHTML,
@@ -24,6 +29,8 @@ function resetState() {
   state.highCouncil = [];
   state.wards = [];
   state.companionRoles = {};
+  state.companionRoleOrder = [];
+  state.orgDefinitions = {};
   state.themes = {};
   state.hcScheduleGrid = {};
   state.compScheduleGrid = {};
@@ -90,7 +97,7 @@ test('isPeriodPast and isPeriodCurrent compare accurately against today', () => 
   assert.equal(isPeriodCurrent(futureYearKey), false);
 });
 
-test('rebuildPeriods sorts cross-year periods, skips blanks, and ignores static month-name grid keys', () => {
+test('rebuildPeriods sorts cross-year periods, skips blanks, and ignores static month-name grid keys when lookahead is 0', () => {
   state.themes = {
     '2027-01': { theme: 'Faith in Christ', talks: [] },
     '2026-12': { theme: 'Birth of the Savior', talks: [] },
@@ -100,12 +107,12 @@ test('rebuildPeriods sorts cross-year periods, skips blanks, and ignores static 
   state.overrides = [
     { periodKey: '2026-11', year: 2026, month: 'November', ward: 'Sandy 2nd', roleType: 'HC', replacement: 'Alice', note: '' }
   ];
-  // Static 12-month keys should NOT add bogus periods
+  // Static 12-month keys should NOT add bogus periods directly
   state.hcScheduleGrid = {
     'Sandy 2nd': { January: 'Bob', February: 'Carol', '2027-04': 'Dave' }
   };
 
-  rebuildPeriods();
+  rebuildPeriods({ lookaheadMonths: 0 });
 
   assert.deepEqual(
     state.periods.map(p => p.key),
@@ -114,6 +121,34 @@ test('rebuildPeriods sorts cross-year periods, skips blanks, and ignores static 
   assert.equal(hasMultipleYears(), true);
   assert.equal(formatPeriodLabel('2026-12'), 'December 2026');
   assert.equal(formatPeriodLabel('2027-01'), 'January 2027');
+});
+
+test('rebuildPeriods projects a rolling 12-month lookahead when a static template exists', () => {
+  state.hcScheduleGrid = {
+    'Sandy 2nd': { January: 'Bob', July: 'Carol', December: 'Dave' }
+  };
+  state.themes = {
+    '2026-10': { theme: 'Past Theme', talks: [] },
+    '2026-12': { theme: 'Current Theme', talks: [] },
+    '2028-02': { theme: 'Far Future Theme', talks: [] }
+  };
+
+  assert.equal(hasStaticScheduleTemplate(), true);
+  assert.equal(LOOKAHEAD_MONTHS, 12);
+
+  // Anchor at December 2026 -> rolling 12 months covers 2026-12 through 2027-11
+  rebuildPeriods({ now: new Date(2026, 11, 2) });
+
+  assert.deepEqual(
+    state.periods.map(p => p.key),
+    [
+      '2026-10',
+      '2026-12',
+      '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06',
+      '2027-07', '2027-08', '2027-09', '2027-10', '2027-11',
+      '2028-02'
+    ]
+  );
 });
 
 test('rebuildPeriods falls back to 12 months of current year when no year-specific data exists', () => {
@@ -241,6 +276,22 @@ test('escapeHTML sanitizes all special HTML characters', () => {
   );
   assert.equal(escapeHTML(''), '');
   assert.equal(escapeHTML(null), '');
+});
+
+test('getOrgKeyForName and getOrgDefinitions map known/custom orgs and fall back cleanly', () => {
+  assert.equal(getOrgKeyForName('Relief Society'), 'ORG_RS');
+  assert.equal(getOrgKeyForName('Young Women'), 'ORG_YW');
+  assert.equal(getOrgKeyForName('Stake Clerks & Sec'), 'ORG_CLERKS');
+  assert.equal(getOrgKeyForName('Missionary Prep'), 'ORG_MISSIONARY_PREP');
+  assert.equal(getOrgKeyForName(''), '');
+
+  // Empty state.orgDefinitions falls back to default ORG_DEFINITIONS
+  assert.equal(getOrgDefinitions(), ORG_DEFINITIONS);
+
+  // Sheet-driven orgDefinitions takes precedence when populated
+  const custom = { ORG_MISSIONARY_PREP: { name: 'Missionary Prep', roles: ['Prep Lead'] } };
+  state.orgDefinitions = custom;
+  assert.equal(getOrgDefinitions(), custom);
 });
 
 test('cache persistence and loadSavedState work with localStorage and URL params', () => {

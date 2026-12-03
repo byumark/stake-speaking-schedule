@@ -1,7 +1,7 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '2.4';
+export const APP_VERSION = '2.5';
 export const APP_UPDATED = 'Dec 2, 2026';
 
 export const MONTHS = [
@@ -19,9 +19,36 @@ export const ORG_DEFINITIONS = {
 };
 
 export const VALID_TABS = ['highCouncil', 'companion', 'ward', 'month'];
+export const LOOKAHEAD_MONTHS = 12;
 
 const STORAGE_KEY = 'stakeScheduleState_v1';
-const DATA_CACHE_KEY = 'stakeScheduleDataCache_v4';
+const DATA_CACHE_KEY = 'stakeScheduleDataCache_v5';
+
+const KNOWN_ORG_KEYS = {
+  'relief society': 'ORG_RS',
+  'young women': 'ORG_YW',
+  'primary': 'ORG_PRIMARY',
+  'young men': 'ORG_YM',
+  'sunday school': 'ORG_SS',
+  'stake clerks & sec': 'ORG_CLERKS',
+  'stake clerks': 'ORG_CLERKS'
+};
+
+export function getOrgKeyForName(orgName) {
+  const clean = String(orgName || '').trim();
+  if (!clean) return '';
+  const known = KNOWN_ORG_KEYS[clean.toLowerCase()];
+  if (known) return known;
+  const slug = clean.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  return slug ? `ORG_${slug}` : '';
+}
+
+export function getOrgDefinitions() {
+  if (state.orgDefinitions && Object.keys(state.orgDefinitions).length > 0) {
+    return state.orgDefinitions;
+  }
+  return ORG_DEFINITIONS;
+}
 
 // -------------------------------------------------------------
 // Shared Dynamic Store & UI State
@@ -30,6 +57,8 @@ export const state = {
   highCouncil: [],
   wards: [],
   companionRoles: {},
+  companionRoleOrder: [],
+  orgDefinitions: {},
   themes: {},
   hcScheduleGrid: {},
   compScheduleGrid: {},
@@ -128,7 +157,16 @@ export function formatPeriodLabel(periodOrKey, { forceYear = false } = {}) {
   return p.month;
 }
 
-export function rebuildPeriods() {
+export function hasStaticScheduleTemplate() {
+  const monthSet = new Set(MONTHS);
+  const checkGrid = (grid) =>
+    Object.values(grid || {}).some(wardMap =>
+      Object.entries(wardMap || {}).some(([k, val]) => Boolean(val) && monthSet.has(k))
+    );
+  return checkGrid(state.hcScheduleGrid) || checkGrid(state.compScheduleGrid);
+}
+
+export function rebuildPeriods({ now = new Date(), lookaheadMonths = LOOKAHEAD_MONTHS } = {}) {
   const periodMap = new Map();
   const addYearMonthKey = (key) => {
     if (!key || !/^\d{4}-\d{2}$/.test(key) || periodMap.has(key)) return;
@@ -158,9 +196,22 @@ export function rebuildPeriods() {
     });
   });
 
-  // Fallback if no year-specific themes/overrides/rows exist yet
+  // Always project a rolling lookahead window when a static 12-month rotation template exists
+  // so speakers can view upcoming assignments even before future themes/talks are finalized.
+  if (lookaheadMonths > 0 && hasStaticScheduleTemplate()) {
+    const startYear = now.getFullYear();
+    const startMonthIdx = now.getMonth();
+    for (let i = 0; i < lookaheadMonths; i++) {
+      const totalMonths = startYear * 12 + startMonthIdx + i;
+      const y = Math.floor(totalMonths / 12);
+      const mIdx = totalMonths % 12;
+      addYearMonthKey(`${y}-${String(mIdx + 1).padStart(2, '0')}`);
+    }
+  }
+
+  // Fallback if no year-specific themes/overrides/rows or template exist yet
   if (periodMap.size === 0) {
-    const year = new Date().getFullYear();
+    const year = now.getFullYear();
     MONTHS.forEach(m => {
       const p = parsePeriod(m, year);
       if (p) periodMap.set(p.key, p);
@@ -190,6 +241,8 @@ export function loadCachedSheetData() {
     if (Array.isArray(cached.HIGH_COUNCIL)) state.highCouncil = cached.HIGH_COUNCIL;
     if (Array.isArray(cached.WARDS)) state.wards = cached.WARDS;
     if (cached.COMPANION_ROLES && typeof cached.COMPANION_ROLES === 'object') state.companionRoles = cached.COMPANION_ROLES;
+    if (Array.isArray(cached.COMPANION_ROLE_ORDER)) state.companionRoleOrder = cached.COMPANION_ROLE_ORDER;
+    if (cached.ORG_DEFINITIONS && typeof cached.ORG_DEFINITIONS === 'object') state.orgDefinitions = cached.ORG_DEFINITIONS;
     if (cached.THEMES && typeof cached.THEMES === 'object') state.themes = cached.THEMES;
     if (cached.HC_SCHEDULE_GRID && typeof cached.HC_SCHEDULE_GRID === 'object') state.hcScheduleGrid = cached.HC_SCHEDULE_GRID;
     if (cached.COMP_SCHEDULE_GRID && typeof cached.COMP_SCHEDULE_GRID === 'object') state.compScheduleGrid = cached.COMP_SCHEDULE_GRID;
@@ -208,6 +261,8 @@ export function saveCachedSheetData() {
       HIGH_COUNCIL: state.highCouncil,
       WARDS: state.wards,
       COMPANION_ROLES: state.companionRoles,
+      COMPANION_ROLE_ORDER: state.companionRoleOrder,
+      ORG_DEFINITIONS: state.orgDefinitions,
       THEMES: state.themes,
       HC_SCHEDULE_GRID: state.hcScheduleGrid,
       COMP_SCHEDULE_GRID: state.compScheduleGrid,

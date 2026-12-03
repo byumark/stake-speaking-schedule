@@ -60,7 +60,13 @@ function seedTestData() {
   ];
   state.companionRoles = {
     'RS Pres': 'Jane Doe',
-    'YW Pres': 'Mary Smith'
+    'YW Pres': 'Mary Smith',
+    'Prep Lead': 'Sam Lee'
+  };
+  state.orgDefinitions = {
+    ORG_RS: { name: 'Relief Society', roles: ['RS Pres'] },
+    ORG_YW: { name: 'Young Women', roles: ['YW Pres'] },
+    ORG_MISSIONARY_PREP: { name: 'Missionary Prep', roles: ['Prep Lead'] }
   };
   state.themes = {
     [`${yearNow}-12`]: {
@@ -153,6 +159,9 @@ test('renderCards renders Ward view with multi-year ward times, escaped HTML, an
   assert.match(html, /Peace &amp; &lt;Joy&gt;/);
   // Override note appears once (only in yearNow-12, not nextYear-01)
   assert.equal((html.match(/Swapped for travel/g) || []).length, 1);
+  // Lookahead months without approved themes/talks render "To be announced"
+  assert.match(html, /To be announced/);
+  assert.match(html, /Conference talks to be announced\./);
 });
 
 test('renderCards renders High Council, Companion Individual, Companion Org, and Month views cleanly', () => {
@@ -219,4 +228,15 @@ test('copyScheduleToClipboard outputs accurate per-year ward times and overrides
   await copyScheduleToClipboard(showToast);
   assert.match(copiedText, /Sandy 2nd \(10:30 AM\)/);
   assert.match(copiedText, /Mingo Branch \(10:15 AM\)/);
+
+  // Sheet-driven custom organization view renders and exports cleanly
+  state.compScheduleGrid['Mingo Branch'].January = 'Prep Lead';
+  state.currentTab = 'companion';
+  state.currentSelection = 'ORG_MISSIONARY_PREP';
+  renderCards();
+  assert.match(feedEl.toHTML(), /Sam Lee/);
+  assert.match(feedEl.toHTML(), /Missionary Prep/);
+  await copyScheduleToClipboard(showToast);
+  assert.match(copiedText, /Missionary Prep Presidency Schedule/);
+  assert.match(copiedText, /Prep Lead \(Sam Lee\)/);
 });

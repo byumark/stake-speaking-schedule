@@ -1,6 +1,6 @@
 import {
-  ORG_DEFINITIONS,
   state,
+  getOrgDefinitions,
   getWardInfo,
   getWardTime,
   isPeriodPast,
@@ -152,11 +152,15 @@ function renderThemeDrawer(periodKey, { defaultOpen = false } = {}) {
       </details>`
     : `<p class="text-xs text-slate-400 italic">Conference talks to be announced.</p>`;
 
+  const themeText = themeData.theme
+    ? `<span class="font-bold text-slate-900">${escapeHTML(themeData.theme)}</span>`
+    : `<span class="font-medium text-slate-400 italic">To be announced</span>`;
+
   return `
     <div class="pt-3.5 border-t border-slate-100 space-y-2">
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
         <span class="font-bold uppercase tracking-wider text-slate-400 text-[10px]">STAKE THEME:</span>
-        <span class="font-bold text-slate-900">${escapeHTML(themeData.theme || 'To be announced')}</span>
+        ${themeText}
       </div>
       ${talksSection}
     </div>
@@ -506,7 +510,7 @@ function renderCompanionIndividualView(container) {
 }
 
 function renderCompanionOrgView(container) {
-  const orgMeta = ORG_DEFINITIONS[state.currentSelection];
+  const orgMeta = getOrgDefinitions()[state.currentSelection];
   if (!orgMeta) return;
 
   let renderedCount = 0;

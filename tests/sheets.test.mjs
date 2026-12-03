@@ -1,13 +1,15 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { state, getWardTime, getEffectiveAssignment } from '../js/state.js';
+import { state, getWardTime, getEffectiveAssignment, getOrgDefinitions } from '../js/state.js';
 import { syncGoogleSheetData } from '../js/sheets.js';
 
 function resetState() {
   state.highCouncil = [];
   state.wards = [];
   state.companionRoles = {};
+  state.companionRoleOrder = [];
+  state.orgDefinitions = {};
   state.themes = {};
   state.hcScheduleGrid = {};
   state.compScheduleGrid = {};
@@ -31,9 +33,11 @@ const FIXTURES = {
     '2,Mingo Branch,Mingo Chapel,"456 Oak Ave, Sandy, UT",10:15 AM,'
   ].join('\n'),
   gid2014075500: [
-    'Role,Name',
-    'RS Pres,Jane Doe',
-    'YW Pres,Mary Smith'
+    'Role,Name,Organization',
+    'RS Pres,Jane Doe,Relief Society',
+    'YW Pres,Mary Smith,Young Women',
+    'YM Pres,John Taylor,Young Men',
+    'Prep Lead,Sam Lee,Missionary Prep'
   ].join('\n'),
   gid2: [
     'Year,Month,Theme',
@@ -111,13 +115,24 @@ test('syncGoogleSheetData parses all tabs, quoted CSV, per-year ward times, stat
     assert.equal(getWardTime('Mingo Branch', '2026-12'), '10:15 AM');
     assert.equal(getWardTime('Mingo Branch', '2027-01'), '10:15 AM');
 
+    // Companion Speakers parses Organization column into dynamic orgDefinitions and preserves order
+    assert.deepEqual(state.companionRoleOrder, ['RS Pres', 'YW Pres', 'YM Pres', 'Prep Lead']);
+    const orgs = getOrgDefinitions();
+    assert.deepEqual(orgs.ORG_RS, { name: 'Relief Society', roles: ['RS Pres'] });
+    assert.deepEqual(orgs.ORG_YM, { name: 'Young Men', roles: ['YM Pres'] });
+    assert.deepEqual(orgs.ORG_MISSIONARY_PREP, { name: 'Missionary Prep', roles: ['Prep Lead'] });
+
     // Themes & talks handle escaped quotes and commas
     assert.equal(state.themes['2026-12'].theme, 'Peace, "Goodwill", and Joy');
     assert.equal(state.themes['2026-12'].talks[0].title, 'The Lord Jesus Christ Will Come Again');
     assert.equal(state.themes['2027-01'].talks[0].title, 'Following Christ, Always');
 
-    // Periods built across 2026 and 2027 in chronological order
-    assert.deepEqual(state.periods.map(p => p.key), ['2026-12', '2027-01']);
+    // Periods include populated 2026/2027 themes plus rolling 12-month lookahead from static template
+    const periodKeys = state.periods.map(p => p.key);
+    assert.ok(periodKeys.includes('2026-12'));
+    assert.ok(periodKeys.includes('2027-01'));
+    assert.ok(periodKeys.indexOf('2026-12') < periodKeys.indexOf('2027-01'));
+    assert.ok(periodKeys.length >= 12, 'Expected rolling 12-month lookahead periods');
 
     // Static 12-month grid pairs with 2026-12 and 2027-01; override applies only to 2026-12
     const dec2026 = getEffectiveAssignment('Sandy 2nd', '2026-12');
@@ -181,6 +196,13 @@ test('syncGoogleSheetData supports legacy single Time column and explicit multi-
         '2027,January,Brother Beta'
       ].join('\n');
     }
+    if (match[1] === '2014075500') {
+      return [
+        'Role,Name',
+        'RS Pres,Jane Doe',
+        'YW Pres,Mary Smith'
+      ].join('\n');
+    }
     return FIXTURES[`gid${match[1]}`] || null;
   });
 
@@ -190,6 +212,9 @@ test('syncGoogleSheetData supports legacy single Time column and explicit multi-
     assert.equal(getWardTime('Sandy 2nd', '2027-01'), '9:30 AM');
     assert.equal(getEffectiveAssignment('Sandy 2nd', '2026-12').hc, 'Brother Alpha');
     assert.equal(getEffectiveAssignment('Sandy 2nd', '2027-01').hc, 'Brother Beta');
+    // Without Organization column, falls back to default ORG_DEFINITIONS
+    assert.deepEqual(state.orgDefinitions, {});
+    assert.ok(getOrgDefinitions().ORG_RS.roles.includes('RS Pres'));
   } finally {
     globalThis.fetch = prevFetch;
   }

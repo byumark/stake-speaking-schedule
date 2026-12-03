@@ -3,7 +3,8 @@ import {
   parsePeriod,
   rebuildPeriods,
   hasAnyScheduleData,
-  saveCachedSheetData
+  saveCachedSheetData,
+  getOrgKeyForName
 } from './state.js';
 
 // -------------------------------------------------------------
@@ -289,18 +290,48 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
       console.warn('Wards directory warning:', wardsRes.reason);
     }
 
-    // 3. Parse Companion Roles
+    // 3. Parse Companion Roles (supports optional Organization column: Role | Name | Organization)
     if (compRolesRes.status === 'fulfilled') {
-      const rows = parseCSV(compRolesRes.value).slice(1);
-      const dict = {};
-      rows.forEach(r => {
-        const role = r[0] ? r[0].trim() : '';
-        const name = r[1] ? r[1].trim() : '';
-        if (role) dict[role] = name;
-      });
-      if (Object.keys(dict).length > 0) {
-        state.companionRoles = dict;
-        coreSuccessCount++;
+      const allRows = parseCSV(compRolesRes.value);
+      if (allRows.length > 1) {
+        const header = allRows[0].map(h => h.trim().toLowerCase());
+        const roleIdx = header.findIndex(h => h === 'role' || h.includes('calling'));
+        const nameIdx = header.findIndex(h => h === 'name' || h.includes('speaker'));
+        const orgIdx = header.findIndex(h => h === 'org' || h.includes('organization'));
+
+        const rCol = roleIdx !== -1 ? roleIdx : 0;
+        const nCol = nameIdx !== -1 ? nameIdx : 1;
+
+        const dict = {};
+        const roleOrder = [];
+        const orgDefs = {};
+
+        allRows.slice(1).forEach(r => {
+          const role = (r[rCol] || '').trim();
+          const name = (r[nCol] || '').trim();
+          const orgName = orgIdx !== -1 ? (r[orgIdx] || '').trim() : '';
+          if (!role) return;
+
+          dict[role] = name;
+          roleOrder.push(role);
+
+          if (orgName) {
+            const orgKey = getOrgKeyForName(orgName);
+            if (orgKey) {
+              if (!orgDefs[orgKey]) orgDefs[orgKey] = { name: orgName, roles: [] };
+              if (!orgDefs[orgKey].roles.includes(role)) {
+                orgDefs[orgKey].roles.push(role);
+              }
+            }
+          }
+        });
+
+        if (Object.keys(dict).length > 0) {
+          state.companionRoles = dict;
+          state.companionRoleOrder = roleOrder;
+          state.orgDefinitions = Object.keys(orgDefs).length > 0 ? orgDefs : {};
+          coreSuccessCount++;
+        }
       }
     } else {
       console.warn('Companion Roles tab warning:', compRolesRes.reason);

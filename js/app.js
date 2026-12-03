@@ -5,6 +5,7 @@ import {
   state,
   parsePeriod,
   getWardTime,
+  getOrgDefinitions,
   getCurrentPeriodKey,
   isPeriodCurrent,
   isPeriodPast,
@@ -136,19 +137,10 @@ function populateDropdown() {
     const orgGroup = document.createElement('optgroup');
     orgGroup.label = '★ View Whole Organization (For Switching)';
 
-    const orgs = [
-      { key: 'ORG_RS', label: 'All Relief Society' },
-      { key: 'ORG_YW', label: 'All Young Women' },
-      { key: 'ORG_PRIMARY', label: 'All Primary' },
-      { key: 'ORG_YM', label: 'All Young Men' },
-      { key: 'ORG_SS', label: 'All Sunday School' },
-      { key: 'ORG_CLERKS', label: 'All Stake Clerks & Sec' }
-    ];
-
-    orgs.forEach(o => {
+    Object.entries(getOrgDefinitions()).forEach(([key, meta]) => {
       const opt = document.createElement('option');
-      opt.value = o.key;
-      opt.textContent = o.label;
+      opt.value = key;
+      opt.textContent = `All ${meta.name}`;
       orgGroup.appendChild(opt);
     });
     select.appendChild(orgGroup);
@@ -156,7 +148,7 @@ function populateDropdown() {
     const indGroup = document.createElement('optgroup');
     indGroup.label = 'Individual Speakers';
 
-    const orderedRoles = [
+    const defaultOrderedRoles = [
       'RS Pres', 'RS 1st', 'RS 2nd', 'RS Sec',
       'YW Pres', 'YW 1st', 'YW 2nd', 'YW Sec',
       'Primary Pres', 'Primary 1st', 'Primary 2nd', 'Primary Sec',
@@ -166,6 +158,9 @@ function populateDropdown() {
     ];
 
     const validRoles = Object.keys(state.companionRoles);
+    const orderedRoles = state.companionRoleOrder.length > 0
+      ? state.companionRoleOrder
+      : defaultOrderedRoles;
 
     orderedRoles.forEach(role => {
       if (validRoles.includes(role)) {

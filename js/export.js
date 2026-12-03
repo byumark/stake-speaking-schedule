@@ -1,6 +1,6 @@
 import {
-  ORG_DEFINITIONS,
   state,
+  getOrgDefinitions,
   getWardInfo,
   getWardTime,
   isPeriodPast,
@@ -78,7 +78,8 @@ export async function copyScheduleToClipboard(showToast) {
     });
   } else if (state.currentTab === 'companion') {
     if (state.currentSelection.startsWith('ORG_')) {
-      const orgMeta = ORG_DEFINITIONS[state.currentSelection];
+      const orgMeta = getOrgDefinitions()[state.currentSelection];
+      if (!orgMeta) return;
       lines.push(`${orgMeta.name} Presidency Schedule (Generated ${timestamp})`);
       lines.push('----------------------------------------');
       state.periods.forEach(period => {

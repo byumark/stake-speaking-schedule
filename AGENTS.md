@@ -32,12 +32,12 @@ git config core.hooksPath .githooks
 ```
 
 ## Google Sheet Architecture
-- **Web Source Spreadsheet ID:** `1qSdJqlsYkEYSQduHuq1apx4bG8ztS3l3yxXjRByT2MQ` (`"2026 Stake Speaking Schedule - Web Source"`).
+- **Web Source Spreadsheet ID:** `1qSdJqlsYkEYSQduHuq1apx4bG8ztS3l3yxXjRByT2MQ` (`"Stake Speaking Schedule - Web Source"`).
 - **Tab contracts & GIDs** (configured in `js/sheets.js` `TAB_GIDS`):
   - `Schedule` (`1849874196`) & `Companion Schedule` (`2009813730`): Static 12-row (`January`–`December`) templates (`Month | <Ward names>`), stored by month name in `hcScheduleGrid` / `compScheduleGrid`. Also supports explicit `Year | Month` rows (`YYYY-MM` keys take precedence) and legacy horizontal layout.
   - `Themes` (`2`), `Talks` (`3`), `Overrides` (`1142738936`): Year-scoped (`Year | Month | ...`). Populated `Themes`/`Talks`/`Overrides` determine active `state.periods` (`YYYY-MM`). `Overrides` is fetched via `gviz` by tab name.
-  - `Wards` (`1`): Supports year-labeled time columns (`2026 Time`, `2027 Time`, ...) parsed into `ward.timesByYear`, falling back to `ward.time` or `'10:00 AM'`.
-  - `High Council` (`2002153882`), `Companion Speakers` (`2014075500`): Rosters (`Companion Speakers` maps role keys like `RS Pres` -> display name).
+  - `Wards` (`1`): Supports year-labeled time columns (`2026 Time`, `2027 Time`, ...) parsed into `ward.timesByYear`, falling back to `ward.time` or `'10:00 AM'`, with conditional formatting flagging same-building/same-time collisions.
+  - `High Council` (`2002153882`), `Companion Speakers` (`2014075500`): Rosters. `Companion Speakers` (`Role | Name | Organization`) maps role keys -> display names and dynamically drives `state.orgDefinitions` & dropdown order (falling back to `ORG_DEFINITIONS` if `Organization` is absent).
 - **Sheet conventions:**
   - `Talks` speaker names omit titles (e.g. `Dallin H. Oaks`, not `President Dallin H. Oaks`).
   - Never run destructive `gsheets` mutations (`delete-sheet`, `delete-rows`, `delete-cols`, `clear`, `delete`) without explicit user confirmation.
@@ -48,11 +48,11 @@ git config core.hooksPath .githooks
 - **Canonical periods:** Always pass/store `"YYYY-MM"` keys internally (`parsePeriod`, `formatPeriodLabel`, `isPeriodPast`, `isPeriodCurrent`). Always resolve ward times via `getWardTime(ward, period)` rather than `ward.time` directly so cross-year schedules show the right year's meeting time.
 - **Override isolation:** Keep overrides keyed to `YYYY-MM` in `getEffectiveAssignment` so a swap in one year never bleeds into the same month of another year.
 - **XSS safety:** Escape all dynamic sheet strings with `escapeHTML()` when building HTML in `js/render.js`.
-- **Versioning & cache busting:** Update `APP_VERSION` and `APP_UPDATED` in `js/state.js` for user-facing changes (shown in the footer to verify GitHub Pages deployments). Bump `DATA_CACHE_KEY` (`stakeScheduleDataCache_v4`) whenever the cached data schema changes.
+- **Versioning & cache busting:** Update `APP_VERSION` and `APP_UPDATED` in `js/state.js` for user-facing changes (shown in the footer to verify GitHub Pages deployments). Bump `DATA_CACHE_KEY` (`stakeScheduleDataCache_v5`) whenever the cached data schema changes.
 
 ## Gotchas
 - **Date-relative tests:** Write test fixtures relative to `new Date().getFullYear()` (as in `tests/state.test.mjs` and `tests/render-export.test.mjs`) so tests don't go stale when the calendar year changes.
-- **Template keys vs. periods:** `rebuildPeriods()` intentionally ignores non-`YYYY-MM` keys in `hcScheduleGrid`/`compScheduleGrid` so the static 12-month template doesn't invent periods outside populated `Themes`/`Talks`/`Overrides`.
+- **Template keys & rolling lookahead:** `rebuildPeriods()` ignores non-`YYYY-MM` grid keys directly, and when a static 12-month template is loaded (`hasStaticScheduleTemplate()`), it automatically unions populated `Themes`/`Talks`/`Overrides` with a rolling `LOOKAHEAD_MONTHS` (`12`) horizon from the current month so speakers can see upcoming assignments even before themes/talks are finalized.
 - **Published CSV delay:** Google's `/pub?output=csv` endpoint can lag sheet edits by a few minutes; `Overrides` uses `gviz` directly.
-- **Sheet grid size:** The `Talks` tab starts with 100 rows — check/expand row count before appending past row 100.
+- **Sheet grid size:** Keep an eye on tab row limits when appending many years of rows (`Talks` is expanded to 1,000 rows).
 - **`gsheets` CLI quirk:** Avoid `startIndex: 0` in `raw-batch` `insertDimension` (Go `omitempty` drops `0`).
