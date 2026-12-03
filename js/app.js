@@ -31,17 +31,17 @@ function setStatusBadge(variant, text) {
 
   const base = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border shadow-sm transition-all cursor-pointer active:scale-95';
   if (variant === 'loading') {
-    badge.className = `${base} bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border-indigo-400/30`;
-    badgeDot.className = 'w-2 h-2 rounded-full bg-indigo-400 animate-pulse';
+    badge.className = `${base} bg-indigo-50 hover:bg-indigo-100/80 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 dark:border-indigo-400/30`;
+    badgeDot.className = 'w-2 h-2 rounded-full bg-indigo-500 dark:bg-indigo-400 animate-pulse';
   } else if (variant === 'live') {
-    badge.className = `${base} bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-400/30`;
-    badgeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+    badge.className = `${base} bg-emerald-50 hover:bg-emerald-100/80 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-400/30`;
+    badgeDot.className = 'w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400';
   } else if (variant === 'warn') {
-    badge.className = `${base} bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-400/35`;
-    badgeDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+    badge.className = `${base} bg-amber-50 hover:bg-amber-100/80 text-amber-800 border-amber-200/80 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-200 dark:border-amber-400/35`;
+    badgeDot.className = 'w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400';
   } else {
-    badge.className = `${base} bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-400/35`;
-    badgeDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+    badge.className = `${base} bg-rose-50 hover:bg-rose-100/80 text-rose-700 border-rose-200/80 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-300 dark:border-rose-400/35`;
+    badgeDot.className = 'w-2 h-2 rounded-full bg-rose-500 dark:bg-rose-400';
   }
   badgeText.textContent = text;
 }
@@ -84,9 +84,9 @@ function applyTabChrome(tabKey) {
     const btn = document.getElementById(`tab-${t}`);
     if (!btn) return;
     if (t === tabKey) {
-      btn.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold transition-all duration-150 bg-indigo-600 text-white ring-1 ring-indigo-300/40 shadow-md shadow-indigo-950/50';
+      btn.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold transition-all duration-150 bg-[#101d3e] dark:bg-indigo-600 text-white shadow-sm ring-1 ring-[#c89b3c]/30 dark:ring-indigo-300/40';
     } else {
-      btn.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-medium transition-all duration-150 text-slate-200/85 hover:text-white hover:bg-white/10';
+      btn.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-medium transition-all duration-150 text-slate-700 hover:text-[#101d3e] hover:bg-[#fffdf9]/80 dark:text-slate-200/85 dark:hover:text-white dark:hover:bg-white/10';
     }
   });
 

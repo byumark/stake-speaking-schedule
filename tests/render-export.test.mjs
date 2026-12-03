@@ -7,11 +7,18 @@ import { copyScheduleToClipboard } from '../js/export.js';
 
 // Minimal DOM stub for zero-dependency render/export smoke tests
 function createFakeElement(tag = 'div') {
+  let _innerHTML = '';
   return {
     tagName: tag.toUpperCase(),
     className: '',
-    innerHTML: '',
     children: [],
+    get innerHTML() {
+      return _innerHTML;
+    },
+    set innerHTML(val) {
+      _innerHTML = String(val);
+      this.children = [];
+    },
     appendChild(node) {
       if (node && node.isFragment) {
         this.children.push(...node.children);
@@ -21,7 +28,7 @@ function createFakeElement(tag = 'div') {
       return node;
     },
     toHTML() {
-      return this.innerHTML + this.children.map(c => c.toHTML()).join('');
+      return _innerHTML + this.children.map(c => c.toHTML()).join('');
     }
   };
 }
@@ -172,11 +179,11 @@ test('renderCards renders High Council, Companion Individual, Companion Org, and
   const { yearNow, nextYear } = seedTestData();
 
   const cases = [
-    { tab: 'highCouncil', selection: 'Brother Alpha', expect: [/9:00 AM/, /10:30 AM/, /Sandy 2nd/] },
-    { tab: 'companion', selection: 'RS Pres', expect: [/Covered by Mary Smith/, /10:30 AM/] },
-    { tab: 'companion', selection: 'ORG_RS', expect: [/Swapped/, /Mary Smith/, /Jane Doe/] },
-    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /Time TBD/, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div[^>]*>RS Pres<\/div>/] },
-    { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, /Swapped \/ Updated/] }
+    { tab: 'highCouncil', selection: 'Brother Alpha', expect: [/9:00 AM/, /10:30 AM/, /Sandy 2nd/, /Test Talk/], forbid: [] },
+    { tab: 'companion', selection: 'RS Pres', expect: [/Covered by Mary Smith/, /10:30 AM/], forbid: [/Test Talk/, /New Year Theme/, /talks-drawer/] },
+    { tab: 'companion', selection: 'ORG_RS', expect: [/Swapped/, /Mary Smith/, /Jane Doe/], forbid: [/Test Talk/, /New Year Theme/, /talks-drawer/] },
+    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /Time TBD/, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div[^>]*>RS Pres<\/div>/], forbid: [] },
+    { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, /Swapped \/ Updated/], forbid: [] }
   ];
 
   for (const c of cases) {
@@ -186,6 +193,9 @@ test('renderCards renders High Council, Companion Individual, Companion Org, and
     const html = feedEl.toHTML();
     for (const re of c.expect) {
       assert.match(html, re, `Expected ${re} in ${c.tab}/${c.selection}`);
+    }
+    for (const re of c.forbid) {
+      assert.doesNotMatch(html, re, `Did not expect ${re} in ${c.tab}/${c.selection}`);
     }
   }
 });

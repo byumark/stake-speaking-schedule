@@ -5,7 +5,8 @@
       "building": "East Building",
       "address": "586 E 8400 S",
       "timesByYear": {
-        "2026": "12:00 PM"
+        "2026": "12:00 PM",
+        "2027": "9:00 AM"
       }
     },
     {
@@ -13,7 +14,8 @@
       "building": "East Building",
       "address": "586 E 8400 S",
       "timesByYear": {
-        "2026": "10:30 AM"
+        "2026": "10:30 AM",
+        "2027": "12:00 PM"
       }
     },
     {
@@ -21,7 +23,8 @@
       "building": "Mingo Building",
       "address": "50 E 9000 S",
       "timesByYear": {
-        "2026": "10:15 AM"
+        "2026": "10:15 AM",
+        "2027": "10:15 AM"
       }
     },
     {
@@ -29,7 +32,8 @@
       "building": "Stake Center",
       "address": "8650 S 220 E",
       "timesByYear": {
-        "2026": "9:00 AM"
+        "2026": "9:00 AM",
+        "2027": "10:30 AM"
       }
     },
     {
@@ -37,7 +41,8 @@
       "building": "Stake Center",
       "address": "8650 S 220 E",
       "timesByYear": {
-        "2026": "10:30 AM"
+        "2026": "10:30 AM",
+        "2027": "12:00 PM"
       }
     },
     {
@@ -45,7 +50,8 @@
       "building": "Stake Center",
       "address": "8650 S 220 E",
       "timesByYear": {
-        "2026": "12:00 PM"
+        "2026": "12:00 PM",
+        "2027": "9:00 AM"
       }
     },
     {
@@ -53,7 +59,8 @@
       "building": "East Building",
       "address": "586 E 8400 S",
       "timesByYear": {
-        "2026": "9:00 AM"
+        "2026": "9:00 AM",
+        "2027": "10:30 AM"
       }
     }
   ],
@@ -303,20 +310,6 @@
       "December": "YM 1st"
     },
     "Pioneer": {
-      "January": "YW Sec",
-      "February": "Primary Sec",
-      "March": "RS Sec",
-      "April": "Primary 1st",
-      "May": "RS 2nd",
-      "June": "YW 2nd",
-      "July": "RS 1st",
-      "August": "YW 1st",
-      "September": "Primary 2nd",
-      "October": "RS Pres",
-      "November": "YW Pres",
-      "December": "Primary Pres"
-    },
-    "Riverbend": {
       "January": "Stake Exec Sec",
       "February": "YM Sec",
       "March": "YM 1st",
@@ -329,6 +322,20 @@
       "October": "RS 1st",
       "November": "YW 1st",
       "December": "Primary 2nd"
+    },
+    "Riverbend": {
+      "January": "YW Sec",
+      "February": "Primary Sec",
+      "March": "RS Sec",
+      "April": "Primary 1st",
+      "May": "RS 2nd",
+      "June": "YW 2nd",
+      "July": "RS 1st",
+      "August": "YW 1st",
+      "September": "Primary 2nd",
+      "October": "RS Pres",
+      "November": "YW Pres",
+      "December": "Primary Pres"
     },
     "Sandy 1st": {
       "January": "YM 2nd",
@@ -800,6 +807,14 @@
       "ward": "Pioneer",
       "roleType": "Companion",
       "replacement": "Primary Sec",
+      "note": "Preserved original Dec 2026 assignment",
+      "hideSwap": true
+    },
+    {
+      "periodKey": "2026-12",
+      "ward": "Riverbend",
+      "roleType": "Companion",
+      "replacement": "Primary 2nd",
       "note": "Preserved original Dec 2026 assignment",
       "hideSwap": true
     }

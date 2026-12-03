@@ -57,8 +57,8 @@ const FIXTURES = {
   ].join('\n'),
   gid2009813730: [
     'Month,Sandy 2nd,Mingo Branch',
-    'December,RS Pres,YW Pres',
-    'January,YW Pres,RS Pres'
+    'December,RS Pres,Prep Lead',
+    'January,YW Pres,YM Pres'
   ].join('\n'),
   overrides: [
     'Year,Month,Ward,Role,Replacement,Note,Hide Swap Badge',

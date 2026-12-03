@@ -11,30 +11,39 @@ import {
   escapeHTML
 } from './state.js';
 
-const MAP_PIN_SVG = '<svg class="w-3.5 h-3.5 text-rose-400/80 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
+const MAP_PIN_SVG = '<svg class="w-3.5 h-3.5 text-rose-500/80 dark:text-rose-400/80 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
+const MAP_PIN_HERO_SVG = '<svg class="w-3.5 h-3.5 text-rose-400/90 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
 
 // -------------------------------------------------------------
 // Shared Card & Drawer Helpers
 // -------------------------------------------------------------
-function renderOverrideBanner(notes = []) {
+function renderOverrideBanner(notes = [], isHeroDark = false) {
   const cleanNotes = notes.filter(Boolean);
   if (cleanNotes.length === 0) return '';
+  const boxClass = isHeroDark
+    ? 'bg-amber-400/15 border border-amber-300/35 text-amber-100'
+    : 'bg-amber-50 border border-amber-200/90 text-amber-900 dark:bg-amber-500/15 dark:border-amber-400/30 dark:text-amber-200';
+  const iconClass = isHeroDark ? 'text-amber-300' : 'text-amber-600 dark:text-amber-400';
   return `
-    <div class="mt-2.5 flex items-start gap-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200">
-      <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+    <div class="mt-2.5 flex items-start gap-2 px-3 py-2 rounded-xl text-xs ${boxClass}">
+      <svg class="w-4 h-4 ${iconClass} shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
       <div class="space-y-0.5">
         ${cleanNotes.map(n => `<div class="font-medium">${escapeHTML(n)}</div>`).join('')}
       </div>
     </div>`;
 }
 
-function renderTalkLinks(talks, isDark = true) {
+function renderTalkLinks(talks, isHeroDark = false) {
   if (!talks || talks.length === 0) {
-    return `<p class="text-xs ${isDark ? 'text-sky-200/60' : 'text-slate-500'} italic">Conference talks to be announced.</p>`;
+    return `<p class="text-xs ${isHeroDark ? 'text-sky-200/60' : 'text-slate-400 dark:text-slate-500'} italic">Conference talks to be announced.</p>`;
   }
 
-  const titleColor = 'text-sky-300 group-hover:text-white';
-  const speakerColor = isDark ? 'text-slate-300/90' : 'text-slate-400';
+  const titleColor = isHeroDark
+    ? 'text-sky-300 group-hover:text-white'
+    : 'text-indigo-600 group-hover:text-indigo-800 dark:text-sky-300 dark:group-hover:text-white';
+  const speakerColor = isHeroDark
+    ? 'text-slate-300/90'
+    : 'text-slate-500 dark:text-slate-400';
 
   let html = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">';
   talks.forEach(talk => {
@@ -48,8 +57,8 @@ function renderTalkLinks(talks, isDark = true) {
     } else {
       html += `
         <div class="min-w-0 truncate">
-          <span class="font-medium text-slate-200">${escapeHTML(talk.title)}</span>
-          ${talk.speaker ? `<span class="text-slate-400"> — ${escapeHTML(talk.speaker)}</span>` : ''}
+          <span class="font-medium ${isHeroDark ? 'text-slate-200' : 'text-slate-700 dark:text-slate-200'}">${escapeHTML(talk.title)}</span>
+          ${talk.speaker ? `<span class="${speakerColor}"> — ${escapeHTML(talk.speaker)}</span>` : ''}
         </div>`;
     }
   });
@@ -57,10 +66,13 @@ function renderTalkLinks(talks, isDark = true) {
   return html;
 }
 
-function renderEntityLink(label, tabKey, targetValue, extraClasses = '') {
+function renderEntityLink(label, tabKey, targetValue, extraClasses = '', isHeroDark = false) {
   if (!label) return '';
   if (!targetValue) return `<span class="${extraClasses}">${escapeHTML(label)}</span>`;
-  return `<button type="button" data-nav-tab="${escapeHTML(tabKey)}" data-nav-value="${escapeHTML(targetValue)}" class="text-left hover:text-sky-300 hover:underline decoration-sky-400/50 underline-offset-2 transition-colors cursor-pointer ${extraClasses}">${escapeHTML(label)}</button>`;
+  const hoverClasses = isHeroDark
+    ? 'hover:text-[#f0c975] dark:hover:text-sky-300 hover:underline decoration-[#f0c975]/70 dark:decoration-sky-400/60'
+    : 'hover:text-indigo-600 dark:hover:text-sky-300 hover:underline decoration-indigo-300 dark:decoration-sky-400/50';
+  return `<button type="button" data-nav-tab="${escapeHTML(tabKey)}" data-nav-value="${escapeHTML(targetValue)}" class="text-left ${hoverClasses} underline-offset-2 transition-colors cursor-pointer ${extraClasses}">${escapeHTML(label)}</button>`;
 }
 
 function canNavigateToHighCouncil(name) {
@@ -80,63 +92,74 @@ function canNavigateToWard(wardName) {
 
 function renderSummaryStrip(container, primaryText, secondaryText = '') {
   const strip = document.createElement('div');
-  strip.className = 'flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-400';
+  strip.className = 'flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500 dark:text-slate-400';
   strip.innerHTML = `
-    <span class="font-semibold text-slate-300">${escapeHTML(primaryText)}</span>
-    ${secondaryText ? `<span class="text-slate-400 font-medium">${escapeHTML(secondaryText)}</span>` : ''}
+    <span class="font-semibold text-slate-700 dark:text-slate-300">${escapeHTML(primaryText)}</span>
+    ${secondaryText ? `<span class="text-slate-500 dark:text-slate-400 font-medium">${escapeHTML(secondaryText)}</span>` : ''}
   `;
   container.appendChild(strip);
 }
 
-function renderBuildingLink(wardInfo) {
+function renderBuildingLink(wardInfo, isHeroDark = false) {
   if (!wardInfo) return '';
   const label = wardInfo.building || wardInfo.address || '';
   if (!label) return '';
+  const linkHover = isHeroDark
+    ? 'hover:text-white'
+    : 'hover:text-indigo-600 dark:hover:text-sky-300';
   const content = wardInfo.address
-    ? `<a href="https://maps.google.com/?q=${encodeURIComponent(wardInfo.address)}" target="_blank" rel="noopener noreferrer" title="Open ${escapeHTML(wardInfo.address)} in Google Maps" class="hover:text-sky-300 hover:underline underline-offset-2 transition-colors">${escapeHTML(label)}</a>`
+    ? `<a href="https://maps.google.com/?q=${encodeURIComponent(wardInfo.address)}" target="_blank" rel="noopener noreferrer" title="Open ${escapeHTML(wardInfo.address)} in Google Maps" class="${linkHover} hover:underline underline-offset-2 transition-colors">${escapeHTML(label)}</a>`
     : `<span>${escapeHTML(label)}</span>`;
   return `
-    <div class="inline-flex items-center gap-1 text-xs text-slate-400">
-      ${MAP_PIN_SVG}
+    <div class="inline-flex items-center gap-1 text-xs ${isHeroDark ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}">
+      ${isHeroDark ? MAP_PIN_HERO_SVG : MAP_PIN_SVG}
       <span>${content}</span>
     </div>`;
 }
 
-function getMonthCardClass(isPast, isCurrent, isRelieved = false) {
-  if (isPast) return 'rounded-2xl p-5 shadow-sm border transition-all opacity-60 bg-[#0a1022]/75 border-dashed border-indigo-300/20';
-  if (isCurrent) return 'bg-gradient-to-br from-[#131c3a] via-[#0f172e] to-[#172042] rounded-2xl p-5 shadow-xl shadow-indigo-950/60 border border-indigo-400/45 ring-1 ring-indigo-400/25 transition-all';
-  if (isRelieved) return 'rounded-2xl p-5 shadow-sm border transition-all bg-[#0b1124]/70 border-slate-800';
-  return 'bg-[#0e152b]/90 rounded-2xl p-5 shadow-lg shadow-slate-950/50 border border-indigo-300/15 hover:border-indigo-400/35 transition-all';
-}
-
-function renderTimeText(wardTime, { sizeClass = 'text-sm font-semibold' } = {}) {
-  if (!wardTime || wardTime === 'Time TBD') {
-    return `<span class="text-xs font-medium italic text-slate-500 whitespace-nowrap">Time TBD</span>`;
+function getMonthCardClass(isPast, isCurrent, isRelieved = false, isOff = false) {
+  if (isPast) return 'rounded-2xl p-5 shadow-sm border transition-all opacity-65 bg-[#f9f6ef] border-dashed border-[#d9ceb8] dark:opacity-60 dark:bg-[#0a1022]/75 dark:border-indigo-300/20';
+  if (isCurrent && !isRelieved && !isOff) {
+    return 'bg-gradient-to-br from-[#0b1430] via-[#13224a] to-[#1c2e61] dark:from-indigo-950 dark:via-[#111a36] dark:to-indigo-900 text-white rounded-2xl p-5 shadow-xl shadow-[#0b1430]/20 dark:shadow-indigo-950/60 border border-[#c89b3c]/45 dark:border-indigo-400/45 ring-1 ring-[#e5c171]/20 dark:ring-indigo-400/25 transition-all';
   }
-  return `<span class="${sizeClass} text-white whitespace-nowrap">${escapeHTML(wardTime)}</span>`;
+  if (isRelieved) return 'rounded-2xl p-5 shadow-sm border transition-all bg-[#faf7f0] border-[#e5dcc9] dark:bg-[#0b1124]/70 dark:border-slate-800';
+  if (isCurrent) return 'bg-[#fffdf9] rounded-2xl p-5 shadow-sm shadow-[#101d3e]/5 border border-[#c89b3c]/55 dark:bg-[#0e152b]/90 dark:shadow-lg dark:shadow-slate-950/50 dark:border-indigo-400/35 transition-all';
+  return 'bg-[#fffdf9] rounded-2xl p-5 shadow-sm shadow-[#101d3e]/5 border border-[#e5dcc9] hover:border-[#c89b3c]/60 dark:bg-[#0e152b]/90 dark:shadow-lg dark:shadow-slate-950/50 dark:border-indigo-300/15 dark:hover:border-indigo-400/35 transition-all';
 }
 
-function renderThemeDrawer(periodKey, { defaultOpen = false } = {}) {
+function renderTimeText(wardTime, { sizeClass = 'text-sm font-semibold', isHeroDark = false } = {}) {
+  if (!wardTime || wardTime === 'Time TBD') {
+    return `<span class="text-xs font-medium italic ${isHeroDark ? 'text-slate-300/75' : 'text-slate-400 dark:text-slate-500'} whitespace-nowrap">Time TBD</span>`;
+  }
+  return `<span class="${sizeClass} ${isHeroDark ? 'text-[#f0c975] dark:text-sky-200' : 'text-slate-900 dark:text-white'} whitespace-nowrap">${escapeHTML(wardTime)}</span>`;
+}
+
+function renderThemeDrawer(periodKey, { defaultOpen = false, isHeroDark = false } = {}) {
   const themeData = state.themes[periodKey] || { theme: '', talks: [] };
   const talks = themeData.talks || [];
 
   const themeHeading = themeData.theme
-    ? `<span class="font-semibold text-slate-100 text-sm leading-snug">${escapeHTML(themeData.theme)}</span>`
-    : `<span class="font-medium text-slate-500 italic text-xs">Theme to be announced</span>`;
+    ? `<span class="font-semibold ${isHeroDark ? 'text-white' : 'text-slate-900 dark:text-slate-100'} text-sm leading-snug">${escapeHTML(themeData.theme)}</span>`
+    : `<span class="font-medium ${isHeroDark ? 'text-slate-300/75' : 'text-slate-400 dark:text-slate-500'} italic text-xs">Theme to be announced</span>`;
+
+  const borderClass = isHeroDark ? 'border-white/15' : 'border-slate-100 dark:border-white/10';
+  const toggleColor = isHeroDark
+    ? 'text-[#f0c975] group-hover:text-white dark:text-sky-300 dark:group-hover:text-white'
+    : 'text-indigo-600 group-hover:text-indigo-800 dark:text-sky-300/90 dark:group-hover:text-sky-200';
 
   if (talks.length > 0) {
     return `
-      <div class="pt-3 mt-3.5 border-t border-white/10">
+      <div class="pt-3 mt-3.5 border-t ${borderClass}">
         <details class="talks-drawer group" ${defaultOpen ? 'open' : ''}>
           <summary class="cursor-pointer flex items-center justify-between gap-3 select-none">
             ${themeHeading}
-            <span class="inline-flex items-center gap-1 text-xs font-medium text-sky-300/90 group-hover:text-sky-200 shrink-0 transition-colors">
+            <span class="inline-flex items-center gap-1 text-xs font-medium ${toggleColor} shrink-0 transition-colors">
               <span>${talks.length} ${talks.length === 1 ? 'talk' : 'talks'}</span>
               <svg class="talks-chevron w-3.5 h-3.5 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </span>
           </summary>
           <div class="pt-3">
-            ${renderTalkLinks(talks, false)}
+            ${renderTalkLinks(talks, isHeroDark)}
           </div>
         </details>
       </div>
@@ -144,19 +167,19 @@ function renderThemeDrawer(periodKey, { defaultOpen = false } = {}) {
   }
 
   return `
-    <div class="pt-3 mt-3.5 border-t border-white/10 flex flex-wrap items-baseline justify-between gap-2">
+    <div class="pt-3 mt-3.5 border-t ${borderClass} flex flex-wrap items-baseline justify-between gap-2">
       ${themeHeading}
-      <span class="text-xs text-slate-500 italic">Conference talks to be announced.</span>
+      <span class="text-xs ${isHeroDark ? 'text-slate-300/75' : 'text-slate-400 dark:text-slate-500'} italic">Conference talks to be announced.</span>
     </div>
   `;
 }
 
 function renderEmptyState(container, msg) {
   container.innerHTML = `
-    <div class="bg-slate-900/70 rounded-2xl p-10 text-center border border-slate-800 text-slate-400 space-y-2">
-      <svg class="w-10 h-10 mx-auto text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-      <p class="text-sm font-semibold text-slate-200">No speaking assignments to show</p>
-      <p class="text-xs text-slate-400 max-w-sm mx-auto">${msg}</p>
+    <div class="bg-white dark:bg-slate-900/70 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 space-y-2">
+      <svg class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">No speaking assignments to show</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">${msg}</p>
     </div>`;
 }
 
@@ -171,20 +194,20 @@ export function renderCards() {
     container.innerHTML = `
       <div class="space-y-4">
         ${[1, 2, 3].map(() => `
-          <div class="bg-slate-900/70 rounded-2xl p-6 shadow-md border border-slate-800 animate-pulse space-y-4">
+          <div class="bg-white dark:bg-slate-900/70 rounded-2xl p-6 shadow-sm dark:shadow-md border border-slate-200/80 dark:border-slate-800 animate-pulse space-y-4">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
-                <div class="h-5 w-24 bg-slate-800 rounded-lg"></div>
-                <div class="h-5 w-16 bg-indigo-500/20 rounded-full"></div>
+                <div class="h-5 w-24 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+                <div class="h-5 w-16 bg-indigo-100 dark:bg-indigo-500/20 rounded-full"></div>
               </div>
-              <div class="h-4 w-28 bg-slate-800 rounded-lg"></div>
+              <div class="h-4 w-28 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
             </div>
-            <div class="h-4 w-48 bg-slate-800/80 rounded-lg"></div>
-            <div class="pt-3 border-t border-white/10 space-y-2">
-              <div class="h-3.5 w-64 bg-slate-800/80 rounded-lg"></div>
+            <div class="h-4 w-48 bg-slate-100 dark:bg-slate-800/80 rounded-lg"></div>
+            <div class="pt-3 border-t border-slate-100 dark:border-white/10 space-y-2">
+              <div class="h-3.5 w-64 bg-slate-100 dark:bg-slate-800/80 rounded-lg"></div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div class="h-3.5 w-full bg-slate-800/60 rounded-lg"></div>
-                <div class="h-3.5 w-full bg-slate-800/60 rounded-lg"></div>
+                <div class="h-3.5 w-full bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
+                <div class="h-3.5 w-full bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
               </div>
             </div>
           </div>
@@ -197,10 +220,10 @@ export function renderCards() {
 
   if (state.lastSyncError && !hasAnyScheduleData()) {
     container.innerHTML = `
-      <div class="bg-slate-900/80 rounded-2xl p-10 text-center border border-rose-500/30 text-slate-300 space-y-3 shadow-lg">
+      <div class="bg-white dark:bg-slate-900/80 rounded-2xl p-10 text-center border border-rose-200 dark:border-rose-500/30 text-slate-600 dark:text-slate-300 space-y-3 shadow-sm dark:shadow-lg">
         <svg class="w-10 h-10 mx-auto text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <p class="text-sm font-bold text-white">Unable to load schedule from Google Sheets</p>
-        <p class="text-xs text-slate-400 max-w-sm mx-auto">Check your internet connection and try again.</p>
+        <p class="text-sm font-bold text-slate-800 dark:text-white">Unable to load schedule from Google Sheets</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">Check your internet connection and try again.</p>
         <button type="button" data-action="retry-sync" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-sm active:scale-95">
           Try Again
         </button>
@@ -270,43 +293,52 @@ function renderHighCouncilView(container) {
       }
     }
 
+    const isHero = isCurrent && !isOff && !isRelieved;
     const card = document.createElement('div');
-    card.className = getMonthCardClass(isPast, isCurrent, isRelieved);
+    card.className = getMonthCardClass(isPast, isCurrent, isRelieved, isOff);
 
     if (isOff) {
       card.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center flex-wrap gap-2.5">
-            <span class="text-base font-bold text-slate-200">${escapeHTML(label)}</span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800/80 text-slate-400 border border-slate-700/80">Off Month</span>
+            <span class="text-base font-bold text-slate-700 dark:text-slate-200">${escapeHTML(label)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800/80 dark:text-slate-400 dark:border-slate-700/80">Off Month</span>
           </div>
-          ${isPast ? '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">PAST</span>' : ''}
+          ${isPast ? '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">PAST</span>' : ''}
         </div>`;
     } else {
       const compNavRole = canNavigateToCompanionRole(effective.compRole) ? effective.compRole : '';
+      const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
+      const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
+      const mutedText = isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500';
+      const dotColor = isHero ? 'text-white/30' : 'text-slate-300 dark:text-slate-600';
+      const subBadgeClass = isHero
+        ? 'text-amber-100 bg-amber-400/20 border border-amber-300/35'
+        : 'text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-400/30';
+
       const companionCol = effective.compOverridden
         ? `
           <div class="text-right space-y-0.5">
-            <div class="text-xs text-slate-500 line-through">${escapeHTML(effective.origCompName || effective.origCompRole || 'None')}</div>
+            <div class="text-xs ${mutedText} line-through">${escapeHTML(effective.origCompName || effective.origCompRole || 'None')}</div>
             <div class="flex items-center justify-end gap-1.5">
-              <span class="text-[10px] font-bold text-amber-200 bg-amber-500/15 border border-amber-400/30 px-1.5 py-0.5 rounded">Sub</span>
-              ${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, 'font-semibold text-white text-sm text-right')}
+              <span class="text-[10px] font-bold ${subBadgeClass} px-1.5 py-0.5 rounded">Sub</span>
+              ${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, `font-semibold ${primaryText} text-sm text-right`, isHero)}
             </div>
-            <div class="text-xs text-slate-400">Companion${effective.compRole && effective.compRole !== effective.compName ? ` <span class="text-slate-600">·</span> ${escapeHTML(effective.compRole)}` : ''}</div>
+            <div class="text-xs ${secondaryText}">Companion${effective.compRole && effective.compRole !== effective.compName ? ` <span class="${dotColor}">·</span> ${escapeHTML(effective.compRole)}` : ''}</div>
           </div>`
         : (effective.compRole ? `
           <div class="text-right space-y-0.5">
-            <div>${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, 'font-semibold text-white text-sm text-right')}</div>
-            <div class="text-xs text-slate-400">Companion <span class="text-slate-600">·</span> ${escapeHTML(effective.compRole)}</div>
+            <div>${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, `font-semibold ${primaryText} text-sm text-right`, isHero)}</div>
+            <div class="text-xs ${secondaryText}">Companion <span class="${dotColor}">·</span> ${escapeHTML(effective.compRole)}</div>
           </div>
         ` : `
-          <div class="text-right text-xs text-slate-500 italic">No companion</div>
+          <div class="text-right text-xs ${mutedText} italic">No companion</div>
         `);
 
       const statusBadge = isRelieved
-        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">Covered by ${escapeHTML(effective.hc)}</span>`
+        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covered by ${escapeHTML(effective.hc)}</span>`
         : (effective.hcOverridden
-          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">Sub / Swapped (Orig: <span class="line-through">${escapeHTML(effective.origHC || 'Unassigned')}</span>)</span>`
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Sub / Swapped (Orig: <span class="line-through">${escapeHTML(effective.origHC || 'Unassigned')}</span>)</span>`
           : '');
 
       const notesList = [
@@ -318,19 +350,19 @@ function renderHighCouncilView(container) {
       card.innerHTML = `
         <div class="space-y-3">
           <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1">
-            <span class="text-base font-extrabold text-white">${escapeHTML(label)}</span>
+            <span class="text-base font-extrabold ${primaryText}">${escapeHTML(label)}</span>
             ${statusBadge}
-            ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-800 text-slate-400 border border-slate-700">PAST</span>' : ''}
+            ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
           </div>
 
           <div class="flex items-start justify-between gap-4">
             <div class="space-y-0.5 min-w-0">
               <div class="flex items-baseline flex-wrap gap-x-1.5">
-                ${renderEntityLink(wardInfo.name, 'ward', canNavigateToWard(wardInfo.name) ? wardInfo.name : '', 'font-semibold text-white text-sm')}
-                <span class="text-slate-600 text-xs">·</span>
-                ${renderTimeText(wardTime)}
+                ${renderEntityLink(wardInfo.name, 'ward', canNavigateToWard(wardInfo.name) ? wardInfo.name : '', `font-semibold ${primaryText} text-sm`, isHero)}
+                <span class="${dotColor} text-xs">·</span>
+                ${renderTimeText(wardTime, { isHeroDark: isHero })}
               </div>
-              ${renderBuildingLink(wardInfo)}
+              ${renderBuildingLink(wardInfo, isHero)}
             </div>
 
             <div class="shrink-0">
@@ -338,10 +370,10 @@ function renderHighCouncilView(container) {
             </div>
           </div>
 
-          ${renderOverrideBanner(notesList)}
+          ${renderOverrideBanner(notesList, isHero)}
         </div>
 
-        ${renderThemeDrawer(period.key, { defaultOpen: isCurrent })}
+        ${renderThemeDrawer(period.key, { defaultOpen: isCurrent, isHeroDark: isHero })}
       `;
     }
 
@@ -408,43 +440,52 @@ function renderCompanionIndividualView(container) {
       }
     }
 
+    const isHero = isCurrent && !isOff && !isRelieved;
     const card = document.createElement('div');
-    card.className = getMonthCardClass(isPast, isCurrent, isRelieved);
+    card.className = getMonthCardClass(isPast, isCurrent, isRelieved, isOff);
 
     if (isOff) {
       card.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center flex-wrap gap-2.5">
-            <span class="text-base font-bold text-slate-200">${escapeHTML(label)}</span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800/80 text-slate-400 border border-slate-700/80">Off Month</span>
+            <span class="text-base font-bold text-slate-700 dark:text-slate-200">${escapeHTML(label)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800/80 dark:text-slate-400 dark:border-slate-700/80">Off Month</span>
           </div>
-          ${isPast ? '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">PAST</span>' : ''}
+          ${isPast ? '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">PAST</span>' : ''}
         </div>`;
     } else {
       const hcNav = canNavigateToHighCouncil(effective.hc) ? effective.hc : '';
+      const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
+      const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
+      const mutedText = isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500';
+      const dotColor = isHero ? 'text-white/30' : 'text-slate-300 dark:text-slate-600';
+      const subBadgeClass = isHero
+        ? 'text-amber-100 bg-amber-400/20 border border-amber-300/35'
+        : 'text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-400/30';
+
       const hcCol = effective.hcOverridden
         ? `
           <div class="text-right space-y-0.5">
-            <div class="text-xs text-slate-500 line-through">${escapeHTML(effective.origHC || 'Unassigned')}</div>
+            <div class="text-xs ${mutedText} line-through">${escapeHTML(effective.origHC || 'Unassigned')}</div>
             <div class="flex items-center justify-end gap-1.5">
-              <span class="text-[10px] font-bold text-amber-200 bg-amber-500/15 border border-amber-400/30 px-1.5 py-0.5 rounded">Sub</span>
-              ${renderEntityLink(effective.hc, 'highCouncil', hcNav, 'font-semibold text-white text-sm text-right')}
+              <span class="text-[10px] font-bold ${subBadgeClass} px-1.5 py-0.5 rounded">Sub</span>
+              ${renderEntityLink(effective.hc, 'highCouncil', hcNav, `font-semibold ${primaryText} text-sm text-right`, isHero)}
             </div>
-            <div class="text-xs text-slate-400">High Council</div>
+            <div class="text-xs ${secondaryText}">High Council</div>
           </div>`
         : (effective.hc ? `
           <div class="text-right space-y-0.5">
-            <div>${renderEntityLink(effective.hc, 'highCouncil', hcNav, 'font-semibold text-white text-sm text-right')}</div>
-            <div class="text-xs text-slate-400">High Council</div>
+            <div>${renderEntityLink(effective.hc, 'highCouncil', hcNav, `font-semibold ${primaryText} text-sm text-right`, isHero)}</div>
+            <div class="text-xs ${secondaryText}">High Council</div>
           </div>
         ` : `
-          <div class="text-right text-xs text-slate-500 italic">Unassigned HC</div>
+          <div class="text-right text-xs ${mutedText} italic">Unassigned HC</div>
         `);
 
       const statusBadge = isRelieved
-        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">Covered by ${escapeHTML(effective.compName)}</span>`
+        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covered by ${escapeHTML(effective.compName)}</span>`
         : (effective.compOverridden
-          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">Sub / Swapped (Orig: <span class="line-through">${escapeHTML(effective.origCompName || effective.origCompRole)}</span>)</span>`
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Sub / Swapped (Orig: <span class="line-through">${escapeHTML(effective.origCompName || effective.origCompRole)}</span>)</span>`
           : '');
 
       const notesList = [
@@ -456,19 +497,19 @@ function renderCompanionIndividualView(container) {
       card.innerHTML = `
         <div class="space-y-3">
           <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1">
-            <span class="text-base font-extrabold text-white">${escapeHTML(label)}</span>
+            <span class="text-base font-extrabold ${primaryText}">${escapeHTML(label)}</span>
             ${statusBadge}
-            ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-800 text-slate-400 border border-slate-700">PAST</span>' : ''}
+            ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
           </div>
 
           <div class="flex items-start justify-between gap-4">
             <div class="space-y-0.5 min-w-0">
               <div class="flex items-baseline flex-wrap gap-x-1.5">
-                ${renderEntityLink(wardInfo.name, 'ward', canNavigateToWard(wardInfo.name) ? wardInfo.name : '', 'font-semibold text-white text-sm')}
-                <span class="text-slate-600 text-xs">·</span>
-                ${renderTimeText(wardTime)}
+                ${renderEntityLink(wardInfo.name, 'ward', canNavigateToWard(wardInfo.name) ? wardInfo.name : '', `font-semibold ${primaryText} text-sm`, isHero)}
+                <span class="${dotColor} text-xs">·</span>
+                ${renderTimeText(wardTime, { isHeroDark: isHero })}
               </div>
-              ${renderBuildingLink(wardInfo)}
+              ${renderBuildingLink(wardInfo, isHero)}
             </div>
 
             <div class="shrink-0">
@@ -476,10 +517,8 @@ function renderCompanionIndividualView(container) {
             </div>
           </div>
 
-          ${renderOverrideBanner(notesList)}
+          ${renderOverrideBanner(notesList, isHero)}
         </div>
-
-        ${renderThemeDrawer(period.key, { defaultOpen: isCurrent })}
       `;
     }
 
@@ -538,38 +577,55 @@ function renderCompanionOrgView(container) {
     renderedCount++;
     totalSpeakers += assignments.length;
 
+    const isOff = assignments.length === 0;
+    const isHero = isCurrent && !isOff;
     const card = document.createElement('div');
-    card.className = getMonthCardClass(isPast, isCurrent);
+    card.className = getMonthCardClass(isPast, isCurrent, false, isOff);
 
     let assignmentsHtml = '';
-    if (assignments.length === 0) {
+    if (isOff) {
       assignmentsHtml = `
-        <div class="pt-2 text-xs text-slate-500 italic">No organization members scheduled this month.</div>`;
+        <div class="pt-2 text-xs text-slate-400 dark:text-slate-500 italic">No organization members scheduled this month.</div>`;
     } else {
+      const subCardNormal = isHero
+        ? 'border-white/15 bg-white/10'
+        : 'border-slate-200/80 bg-slate-50/70 dark:border-white/10 dark:bg-slate-950/50';
+      const subCardOverridden = isHero
+        ? 'border-amber-300/40 bg-amber-400/15'
+        : 'border-amber-300 bg-amber-50/50 dark:border-amber-400/35 dark:bg-amber-500/10';
+      const roleClass = isHero ? 'text-[#f0c975] dark:text-sky-300' : 'text-indigo-600 dark:text-sky-300';
+      const nameClass = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
+      const wardClass = isHero ? 'text-slate-200' : 'text-slate-700 dark:text-slate-200';
+      const metaClass = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
+      const hcNameClass = isHero ? 'text-white' : 'text-slate-800 dark:text-slate-200';
+      const swapPillClass = isHero
+        ? 'bg-amber-400/20 text-amber-100 border border-amber-300/35'
+        : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200 dark:border dark:border-amber-400/30';
+
       assignmentsHtml = `
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
           ${assignments.map(a => `
-            <div class="bg-slate-950/50 rounded-xl p-3.5 border ${a.isOverridden ? 'border-amber-400/35 bg-amber-500/10' : 'border-white/10'} space-y-1.5">
+            <div class="rounded-xl p-3.5 border ${a.isOverridden ? subCardOverridden : subCardNormal} space-y-1.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-sky-300">${escapeHTML(a.role)}</span>
-                ${renderTimeText(getWardTime(a.wardInfo, period), { sizeClass: 'text-xs font-semibold' })}
+                <span class="text-xs font-semibold ${roleClass}">${escapeHTML(a.role)}</span>
+                ${renderTimeText(getWardTime(a.wardInfo, period), { sizeClass: 'text-xs font-semibold', isHeroDark: isHero })}
               </div>
               ${a.isOverridden ? `
-                <div class="text-xs text-slate-500 line-through">${escapeHTML(a.origName)} (${escapeHTML(a.origRole)})</div>
-                <div class="font-bold text-sm text-white flex items-center gap-1.5">
-                  ${renderEntityLink(a.name, 'companion', canNavigateToCompanionRole(a.role) ? a.role : '', 'font-bold text-sm text-white')}
-                  <span class="text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30 px-1.5 py-0.5 rounded">Swapped</span>
+                <div class="text-xs text-slate-400 dark:text-slate-500 line-through">${escapeHTML(a.origName)} (${escapeHTML(a.origRole)})</div>
+                <div class="font-bold text-sm ${nameClass} flex items-center gap-1.5">
+                  ${renderEntityLink(a.name, 'companion', canNavigateToCompanionRole(a.role) ? a.role : '', `font-bold text-sm ${nameClass}`, isHero)}
+                  <span class="text-[10px] font-bold ${swapPillClass} px-1.5 py-0.5 rounded">Swapped</span>
                 </div>
               ` : `
-                <div>${renderEntityLink(a.name, 'companion', canNavigateToCompanionRole(a.role) ? a.role : '', 'font-bold text-sm text-white')}</div>
+                <div>${renderEntityLink(a.name, 'companion', canNavigateToCompanionRole(a.role) ? a.role : '', `font-bold text-sm ${nameClass}`, isHero)}</div>
               `}
-              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-300">
-                ${renderEntityLink(a.wardInfo.name, 'ward', canNavigateToWard(a.wardInfo.name) ? a.wardInfo.name : '', 'font-medium text-slate-200')}
-                ${renderBuildingLink(a.wardInfo)}
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs ${metaClass}">
+                ${renderEntityLink(a.wardInfo.name, 'ward', canNavigateToWard(a.wardInfo.name) ? a.wardInfo.name : '', `font-medium ${wardClass}`, isHero)}
+                ${renderBuildingLink(a.wardInfo, isHero)}
               </div>
-              ${a.note ? `<div class="text-[11px] text-amber-200 font-medium">Note: ${escapeHTML(a.note)}</div>` : ''}
-              <div class="text-xs text-slate-400 pt-1">
-                With ${a.hcSpeaker ? renderEntityLink(a.hcSpeaker, 'highCouncil', canNavigateToHighCouncil(a.hcSpeaker) ? a.hcSpeaker : '', 'font-medium text-slate-200') : '<span class="text-slate-500">Unassigned</span>'}
+              ${a.note ? `<div class="text-[11px] ${isHero ? 'text-amber-200' : 'text-amber-800 dark:text-amber-200'} font-medium">Note: ${escapeHTML(a.note)}</div>` : ''}
+              <div class="text-xs ${metaClass} pt-1">
+                With ${a.hcSpeaker ? renderEntityLink(a.hcSpeaker, 'highCouncil', canNavigateToHighCouncil(a.hcSpeaker) ? a.hcSpeaker : '', `font-medium ${hcNameClass}`, isHero) : `<span class="${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500'}">Unassigned</span>`}
               </div>
             </div>
           `).join('')}
@@ -578,14 +634,13 @@ function renderCompanionOrgView(container) {
 
     card.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <span class="text-base font-extrabold text-white">${escapeHTML(label)}</span>
+        <span class="text-base font-extrabold ${isHero ? 'text-white' : 'text-slate-900 dark:text-white'}">${escapeHTML(label)}</span>
         <div class="flex items-center gap-2">
-          ${assignments.length > 0 ? `<span class="text-xs font-medium text-emerald-300/90">${assignments.length} speaking</span>` : ''}
-          ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-800 text-slate-400 border border-slate-700">PAST</span>' : ''}
+          ${assignments.length > 0 ? `<span class="text-xs font-medium ${isHero ? 'text-emerald-300' : 'text-emerald-700 dark:text-emerald-300/90'}">${assignments.length} speaking</span>` : ''}
+          ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
         </div>
       </div>
       ${assignmentsHtml}
-      ${assignments.length > 0 ? renderThemeDrawer(period.key, { defaultOpen: false }) : ''}
     `;
 
     fragment.appendChild(card);
@@ -623,6 +678,15 @@ function renderWardView(container) {
       ...eff.generalNotes
     ];
 
+    const isHero = isCurrent;
+    const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
+    const eyebrowText = isHero ? 'text-[#f0c975]/90 dark:text-sky-300/80' : 'text-slate-400';
+    const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
+    const dotColor = isHero ? 'text-white/30' : 'text-slate-300 dark:text-slate-600';
+    const updatedBadgeClass = isHero
+      ? 'bg-amber-400/20 text-amber-100 border border-amber-300/35'
+      : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30';
+
     const card = document.createElement('div');
     card.className = getMonthCardClass(isPast, isCurrent);
 
@@ -630,33 +694,33 @@ function renderWardView(container) {
       <div class="space-y-3">
         <div class="space-y-0.5">
           <div class="flex items-baseline flex-wrap gap-x-2 gap-y-1">
-            <span class="text-base font-extrabold text-white">${escapeHTML(label)}</span>
-            <span class="text-slate-600 text-xs">·</span>
-            ${renderTimeText(wardTime, { sizeClass: 'text-sm font-semibold' })}
-            ${(eff.hcOverridden || eff.compOverridden || eff.generalNotes.length > 0) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">Updated</span>' : ''}
-            ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-800 text-slate-400 border border-slate-700">PAST</span>' : ''}
+            <span class="text-base font-extrabold ${primaryText}">${escapeHTML(label)}</span>
+            <span class="${dotColor} text-xs">·</span>
+            ${renderTimeText(wardTime, { sizeClass: 'text-sm font-semibold', isHeroDark: isHero })}
+            ${(eff.hcOverridden || eff.compOverridden || eff.generalNotes.length > 0) ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${updatedBadgeClass}">Updated</span>` : ''}
+            ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
           </div>
-          ${renderBuildingLink(wardInfo)}
+          ${renderBuildingLink(wardInfo, isHero)}
         </div>
 
         <div class="grid grid-cols-2 items-start gap-4 text-left sm:flex sm:items-start sm:gap-8">
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">HIGH COUNCIL</span>
-            ${eff.hcOverridden ? `<span class="text-xs text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
-            ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', 'font-bold text-white text-sm') : '<span class="font-bold text-slate-300 text-sm block">None</span>'}
+            <span class="text-[10px] font-bold uppercase tracking-wider ${eyebrowText} block">HIGH COUNCIL</span>
+            ${eff.hcOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
+            ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', `font-bold ${primaryText} text-sm`, isHero) : `<span class="font-bold ${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-300'} text-sm block">None</span>`}
           </div>
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">COMPANION</span>
-            ${eff.compOverridden ? `<span class="text-xs text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
-            ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', 'font-bold text-white text-sm') : '<span class="font-bold text-slate-300 text-sm block">None</span>'}
-            ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs text-slate-400 font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
+            <span class="text-[10px] font-bold uppercase tracking-wider ${eyebrowText} block">COMPANION</span>
+            ${eff.compOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
+            ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', `font-bold ${primaryText} text-sm`, isHero) : `<span class="font-bold ${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-300'} text-sm block">None</span>`}
+            ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs ${secondaryText} font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
           </div>
         </div>
 
-        ${renderOverrideBanner(notesList)}
+        ${renderOverrideBanner(notesList, isHero)}
       </div>
 
-      ${renderThemeDrawer(period.key, { defaultOpen: isCurrent })}
+      ${renderThemeDrawer(period.key, { defaultOpen: isCurrent, isHeroDark: isHero })}
     `;
 
     fragment.appendChild(card);
@@ -679,21 +743,21 @@ function renderMonthView(container) {
   const selectedKey = state.currentSelection;
   const themeData = state.themes[selectedKey] || { theme: '', talks: [] };
   const isPast = isPeriodPast(selectedKey);
-  const isCurrent = isPeriodCurrent(selectedKey);
   const label = formatPeriodLabel(selectedKey);
 
+  // Hero Theme Banner: Cathedral Navy & Gold in Light, Midnight Indigo in Dark
   const themeBanner = document.createElement('div');
-  themeBanner.className = 'bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-2xl p-6 shadow-xl shadow-indigo-950/50 border border-indigo-400/30 space-y-4';
+  themeBanner.className = 'bg-gradient-to-br from-[#0b1430] via-[#13224a] to-[#1c2e61] dark:from-indigo-950 dark:via-slate-900 dark:to-indigo-900 text-white rounded-2xl p-6 shadow-xl shadow-[#0b1430]/20 dark:shadow-indigo-950/50 border border-[#c89b3c]/35 dark:border-indigo-400/25 space-y-4';
   themeBanner.innerHTML = `
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <span class="text-xs font-extrabold tracking-wider uppercase text-sky-300">MONTHLY THEME & STUDY MATERIALS</span>
-      ${isPast ? '<span class="px-2.5 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-white/10 text-sky-200 border border-white/20">PAST MONTH</span>' : ''}
+      <span class="text-xs font-extrabold tracking-wider uppercase text-[#f0c975] dark:text-sky-300">MONTHLY THEME & STUDY MATERIALS</span>
+      ${isPast ? '<span class="px-2.5 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-white/10 text-amber-100 dark:text-sky-200 border border-white/20">PAST MONTH</span>' : ''}
     </div>
-    <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug drop-shadow-sm">
+    <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white tracking-tight leading-snug drop-shadow-sm">
       ${escapeHTML(themeData.theme || 'Theme to be announced')}
     </h2>
     <div class="pt-3 border-t border-white/15">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300/90 mb-2">Conference Talks</div>
+      <div class="text-[11px] font-bold uppercase tracking-wider text-[#f0c975]/90 dark:text-sky-300/90 mb-2">Conference Talks</div>
       ${renderTalkLinks(themeData.talks, true)}
     </div>
   `;
@@ -713,30 +777,30 @@ function renderMonthView(container) {
     ];
 
     const item = document.createElement('div');
-    item.className = 'bg-[#0e152b]/90 rounded-2xl p-4 sm:p-5 shadow-lg shadow-slate-950/50 border border-indigo-300/15 hover:border-indigo-400/35 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5';
+    item.className = 'bg-[#fffdf9] rounded-2xl p-4 sm:p-5 shadow-sm shadow-[#101d3e]/5 border border-[#e5dcc9] hover:border-[#c89b3c]/60 dark:bg-[#0e152b]/90 dark:shadow-lg dark:shadow-slate-950/50 dark:border-indigo-300/15 dark:hover:border-indigo-400/35 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5';
     item.innerHTML = `
       <div class="space-y-1 flex-1 min-w-0">
         <div class="flex items-baseline gap-2 flex-wrap">
-          ${renderEntityLink(w.name, 'ward', canNavigateToWard(w.name) ? w.name : '', 'font-extrabold text-base text-white')}
-          <span class="text-slate-600 text-xs">·</span>
+          ${renderEntityLink(w.name, 'ward', canNavigateToWard(w.name) ? w.name : '', 'font-extrabold text-base text-slate-900 dark:text-white')}
+          <span class="text-slate-300 dark:text-slate-600 text-xs">·</span>
           ${renderTimeText(getWardTime(w, selectedKey), { sizeClass: 'text-sm font-semibold' })}
-          ${(eff.hcOverridden || eff.compOverridden || eff.generalNotes.length > 0) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">Swapped / Updated</span>' : ''}
+          ${(eff.hcOverridden || eff.compOverridden || eff.generalNotes.length > 0) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30">Swapped / Updated</span>' : ''}
         </div>
         ${renderBuildingLink(w)}
         ${renderOverrideBanner(notesList)}
       </div>
 
-      <div class="grid grid-cols-2 items-start gap-4 sm:flex sm:items-start sm:gap-6 sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
+      <div class="grid grid-cols-2 items-start gap-4 sm:flex sm:items-start sm:gap-6 sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-white/10">
         <div class="sm:min-w-[125px]">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">HIGH COUNCIL</span>
-          ${eff.hcOverridden ? `<span class="text-xs text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
-          ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', 'font-bold text-white text-sm') : '<span class="font-bold text-slate-300 text-sm block">Unassigned</span>'}
+          ${eff.hcOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
+          ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', 'font-bold text-slate-900 dark:text-white text-sm') : '<span class="font-bold text-slate-400 dark:text-slate-300 text-sm block">Unassigned</span>'}
         </div>
         <div class="sm:min-w-[140px]">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">COMPANION</span>
-          ${eff.compOverridden ? `<span class="text-xs text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
-          ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', 'font-bold text-white text-sm') : '<span class="font-bold text-slate-300 text-sm block">None</span>'}
-          ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs text-slate-400 font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
+          ${eff.compOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
+          ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', 'font-bold text-slate-900 dark:text-white text-sm') : '<span class="font-bold text-slate-400 dark:text-slate-300 text-sm block">None</span>'}
+          ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs text-slate-500 dark:text-slate-400 font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
         </div>
       </div>
     `;

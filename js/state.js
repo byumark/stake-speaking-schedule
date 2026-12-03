@@ -1,7 +1,7 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '2.8.2';
+export const APP_VERSION = '3.0';
 export const APP_UPDATED = 'Dec 3, 2026';
 
 export const MONTHS = [
@@ -572,6 +572,59 @@ export function validateScheduleData() {
       }
     });
   }
+
+  // 7. No High Councilor or Companion repeats the same ward in the 12-month template
+  Object.entries(state.hcScheduleGrid).forEach(([wardName, slots]) => {
+    const bySpeaker = new Map();
+    MONTHS.forEach(m => {
+      const speaker = slots && slots[m];
+      if (!speaker) return;
+      const key = speaker.toLowerCase();
+      if (!bySpeaker.has(key)) bySpeaker.set(key, { name: speaker, months: [] });
+      bySpeaker.get(key).months.push(m);
+    });
+    bySpeaker.forEach(({ name, months }) => {
+      if (months.length > 1) {
+        warnings.push(`Repeat ward in annual schedule: High Councilor ${name} in ${wardName} (${months.join(', ')})`);
+      }
+    });
+  });
+
+  Object.entries(state.compScheduleGrid).forEach(([wardName, slots]) => {
+    const byRole = new Map();
+    MONTHS.forEach(m => {
+      const role = slots && slots[m];
+      if (!role) return;
+      const key = role.toLowerCase();
+      if (!byRole.has(key)) byRole.set(key, { role, months: [] });
+      byRole.get(key).months.push(m);
+    });
+    byRole.forEach(({ role, months }) => {
+      if (months.length > 1) {
+        warnings.push(`Repeat ward in annual schedule: Companion ${role} in ${wardName} (${months.join(', ')})`);
+      }
+    });
+  });
+
+  // 8. No High Councilor + Companion role is paired more than once in the 12-month template
+  const hcCompPairs = new Map();
+  Object.entries(state.compScheduleGrid).forEach(([wardName, compSlots]) => {
+    const hcSlots = state.hcScheduleGrid[wardName];
+    if (!hcSlots || !compSlots) return;
+    MONTHS.forEach(m => {
+      const hc = hcSlots[m];
+      const compRole = compSlots[m];
+      if (!hc || !compRole) return;
+      const pairKey = `${hc.toLowerCase()}|${compRole.toLowerCase()}`;
+      if (!hcCompPairs.has(pairKey)) hcCompPairs.set(pairKey, { hc, compRole, slots: [] });
+      hcCompPairs.get(pairKey).slots.push(`${m} (${wardName})`);
+    });
+  });
+  hcCompPairs.forEach(({ hc, compRole, slots }) => {
+    if (slots.length > 1) {
+      warnings.push(`Repeat High Council + Companion pairing in annual schedule: ${hc} & ${compRole} (${slots.join(', ')})`);
+    }
+  });
 
   state.dataWarnings = warnings;
   return warnings;

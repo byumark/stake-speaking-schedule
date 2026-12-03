@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Static GitHub Pages web app for a Stake Speaking Schedule, backed by a public Google Sheet.
+Static web app for **Sandy Utah West Stake** (`sandywest.org`) and its **Stake Speaking Schedule** (`/speaking/`), backed by a public Google Sheet.
 
 ## Tech Stack & Constraints
 - **Zero build step, zero `package.json`, zero npm dependencies.** Do not add bundlers, frameworks, or `node_modules` unless explicitly requested.
@@ -9,8 +9,10 @@ Static GitHub Pages web app for a Stake Speaking Schedule, backed by a public Go
 - **Privacy:** Both the repo and backing Google Sheet are public — **never store emails, phone numbers, or other PII** in code or sheet tabs.
 
 ## Project Layout
-- `index.html` — Page shell, Tailwind CDN, mobile fixed bottom nav / desktop pill tabs, Guidelines modal (`#guidelinesModal`), toast, version footer (`#appVersionText`).
-- `styles.css` — Inter font, `<details class="talks-drawer">` chevron toggle, `@media print` rules.
+- `index.html` — Sandy Utah West Stake homepage (`/`) with resource links (pointing `Stake Speaking Schedule` to `speaking/`).
+- `speaking/index.html` — Stake Speaking Schedule page shell (`/speaking/`), Tailwind CDN, mobile fixed bottom nav / desktop pill tabs, Guidelines modal (`#guidelinesModal`), toast, version footer (`#appVersionText`).
+- `styles.css` — Shared Light (**Cathedral Navy & Gold**) and Dark (**Midnight Sanctuary**) styling, Inter & Newsreader fonts, `<details class="talks-drawer">` chevron toggle, `@media print` rules.
+- `js/theme.js` — Synchronous Light/Dark theme controller (`sandyWestTheme_v1`, defaults to OS `prefers-color-scheme`, toggles `html.dark`, updates `#themeToggleBtn` and `<meta name="theme-color">`).
 - `js/state.js` — App version (`APP_VERSION`, `APP_UPDATED`), constants (`MONTHS`, `ORG_DEFINITIONS`, `VALID_TABS`, `LOOKAHEAD_MONTHS`), shared `state`, multi-year period helpers (`YYYY-MM`), `getWardTime`, `getEffectiveAssignment`, `validateScheduleData`, `escapeHTML`, `localStorage` cache/state + URL sync.
 - `js/sheets.js` — Parallel `Promise.allSettled` Google Sheet CSV sync (published CSV by `gid` with `gviz` fallback), CSV parser, tab parsers.
 - `js/render.js` — Card renderers for all 5 views (`highCouncil`, `companion` individual, `companion` org `ORG_*`, `ward`, `month`), loading skeleton, empty/error states.

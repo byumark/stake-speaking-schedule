@@ -128,12 +128,10 @@ export async function copyScheduleToClipboard(showToast) {
 
         const ward = getWardInfo(assignedWard);
         const wardTime = getWardTime(ward, period);
-        const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
 
         lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${wardTime})${effective.compOverridden ? ` [Sub for ${effective.origCompName}]` : ''}`);
         lines.push(`  Building: ${ward.building} (${ward.address})`);
         lines.push(`  Speaking With: ${effective.hc || 'None'} (High Council)`);
-        if (theme) lines.push(`  Theme: "${theme}"`);
         lines.push('');
       });
     }

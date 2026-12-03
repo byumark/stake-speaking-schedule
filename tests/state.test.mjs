@@ -366,6 +366,26 @@ test('validateScheduleData passes on clean data and catches missing wards, typos
   // When ALL wards are TBD for futureYear, no incomplete warning and no false Time TBD collision
   delete state.wards[0].timesByYear[futureYear];
   assert.deepEqual(validateScheduleData(), []);
+
+  // Repeat ward in annual 12-month template (HC and Companion)
+  state.hcScheduleGrid['Sandy 2nd'].February = 'Brother Alpha';
+  state.compScheduleGrid['Hidden Creek'].February = 'YW Pres';
+  const repeatWardWarnings = validateScheduleData();
+  assert.ok(repeatWardWarnings.some(w => w.includes('Repeat ward') && w.includes('Brother Alpha') && w.includes('Sandy 2nd')));
+  assert.ok(repeatWardWarnings.some(w => w.includes('Repeat ward') && w.includes('YW Pres') && w.includes('Hidden Creek')));
+
+  // Repeat HC + Companion pairing in annual 12-month template (even in different wards/months)
+  state.hcScheduleGrid = {
+    'Sandy 2nd': { January: 'Brother Alpha', February: 'Brother Beta' },
+    'Hidden Creek': { January: 'Brother Beta', February: 'Brother Alpha' }
+  };
+  state.compScheduleGrid = {
+    'Sandy 2nd': { January: 'RS Pres', February: 'YW Pres' },
+    'Hidden Creek': { January: 'YW Pres', February: 'RS Pres' }
+  };
+  const repeatPairWarnings = validateScheduleData();
+  assert.ok(repeatPairWarnings.some(w => w.includes('Repeat High Council + Companion pairing') && w.includes('Brother Alpha') && w.includes('RS Pres')));
+  assert.ok(repeatPairWarnings.some(w => w.includes('Repeat High Council + Companion pairing') && w.includes('Brother Beta') && w.includes('YW Pres')));
 });
 
 test('cache persistence and loadSavedState work with localStorage and URL params', () => {
