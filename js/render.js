@@ -17,22 +17,6 @@ const MAP_PIN_HERO_SVG = '<svg class="w-3.5 h-3.5 text-rose-400/90 shrink-0" fil
 // -------------------------------------------------------------
 // Shared Card & Drawer Helpers
 // -------------------------------------------------------------
-function renderOverrideBanner(notes = [], isHeroDark = false) {
-  const cleanNotes = notes.filter(Boolean);
-  if (cleanNotes.length === 0) return '';
-  const boxClass = isHeroDark
-    ? 'bg-amber-400/15 border border-amber-300/35 text-amber-100'
-    : 'bg-amber-50 border border-amber-200/90 text-amber-900 dark:bg-amber-500/15 dark:border-amber-400/30 dark:text-amber-200';
-  const iconClass = isHeroDark ? 'text-amber-300' : 'text-amber-600 dark:text-amber-400';
-  return `
-    <div class="mt-2.5 flex items-start gap-2 px-3 py-2 rounded-xl text-xs ${boxClass}">
-      <svg class="w-4 h-4 ${iconClass} shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-      <div class="space-y-0.5">
-        ${cleanNotes.map(n => `<div class="font-medium">${escapeHTML(n)}</div>`).join('')}
-      </div>
-    </div>`;
-}
-
 function renderTalkLinks(talks, isHeroDark = false) {
   if (!talks || talks.length === 0) {
     return `<p class="text-xs ${isHeroDark ? 'text-sky-200/60' : 'text-slate-400 dark:text-slate-500'} italic">Conference talks to be announced.</p>`;
@@ -341,12 +325,6 @@ function renderHighCouncilView(container) {
           ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Sub / Swapped (Orig: <span class="line-through">${escapeHTML(effective.origHC || 'Unassigned')}</span>)</span>`
           : '');
 
-      const notesList = [
-        effective.hcNote ? `High Council Change: ${effective.hcNote}` : '',
-        effective.compNote ? `Companion Change: ${effective.compNote}` : '',
-        ...effective.generalNotes
-      ];
-
       card.innerHTML = `
         <div class="space-y-3">
           <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1">
@@ -369,8 +347,6 @@ function renderHighCouncilView(container) {
               ${companionCol}
             </div>
           </div>
-
-          ${renderOverrideBanner(notesList, isHero)}
         </div>
 
         ${renderThemeDrawer(period.key, { defaultOpen: isCurrent, isHeroDark: isHero })}
@@ -488,12 +464,6 @@ function renderCompanionIndividualView(container) {
           ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Sub / Swapped (Orig: <span class="line-through">${escapeHTML(effective.origCompName || effective.origCompRole)}</span>)</span>`
           : '');
 
-      const notesList = [
-        effective.compNote ? `Companion Change: ${effective.compNote}` : '',
-        effective.hcNote ? `High Council Change: ${effective.hcNote}` : '',
-        ...effective.generalNotes
-      ];
-
       card.innerHTML = `
         <div class="space-y-3">
           <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1">
@@ -516,8 +486,6 @@ function renderCompanionIndividualView(container) {
               ${hcCol}
             </div>
           </div>
-
-          ${renderOverrideBanner(notesList, isHero)}
         </div>
       `;
     }
@@ -623,7 +591,6 @@ function renderCompanionOrgView(container) {
                 ${renderEntityLink(a.wardInfo.name, 'ward', canNavigateToWard(a.wardInfo.name) ? a.wardInfo.name : '', `font-medium ${wardClass}`, isHero)}
                 ${renderBuildingLink(a.wardInfo, isHero)}
               </div>
-              ${a.note ? `<div class="text-[11px] ${isHero ? 'text-amber-200' : 'text-amber-800 dark:text-amber-200'} font-medium">Note: ${escapeHTML(a.note)}</div>` : ''}
               <div class="text-xs ${metaClass} pt-1">
                 With ${a.hcSpeaker ? renderEntityLink(a.hcSpeaker, 'highCouncil', canNavigateToHighCouncil(a.hcSpeaker) ? a.hcSpeaker : '', `font-medium ${hcNameClass}`, isHero) : `<span class="${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500'}">Unassigned</span>`}
               </div>
@@ -672,11 +639,6 @@ function renderWardView(container) {
     const wardTime = getWardTime(wardInfo, period);
     yearTimesShown.set(period.year, wardTime);
     const eff = getEffectiveAssignment(wardName, period.key);
-    const notesList = [
-      eff.hcNote ? `High Council Change: ${eff.hcNote}` : '',
-      eff.compNote ? `Companion Change: ${eff.compNote}` : '',
-      ...eff.generalNotes
-    ];
 
     const isHero = isCurrent;
     const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
@@ -697,7 +659,7 @@ function renderWardView(container) {
             <span class="text-base font-extrabold ${primaryText}">${escapeHTML(label)}</span>
             <span class="${dotColor} text-xs">·</span>
             ${renderTimeText(wardTime, { sizeClass: 'text-sm font-semibold', isHeroDark: isHero })}
-            ${(eff.hcOverridden || eff.compOverridden || eff.generalNotes.length > 0) ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${updatedBadgeClass}">Updated</span>` : ''}
+            ${(eff.hcOverridden || eff.compOverridden) ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${updatedBadgeClass}">Updated</span>` : ''}
             ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
           </div>
           ${renderBuildingLink(wardInfo, isHero)}
@@ -716,8 +678,6 @@ function renderWardView(container) {
             ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs ${secondaryText} font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
           </div>
         </div>
-
-        ${renderOverrideBanner(notesList, isHero)}
       </div>
 
       ${renderThemeDrawer(period.key, { defaultOpen: isCurrent, isHeroDark: isHero })}
@@ -770,11 +730,6 @@ function renderMonthView(container) {
 
   state.wards.forEach(w => {
     const eff = getEffectiveAssignment(w.name, selectedKey);
-    const notesList = [
-      eff.hcNote ? `HC: ${eff.hcNote}` : '',
-      eff.compNote ? `Comp: ${eff.compNote}` : '',
-      ...eff.generalNotes
-    ];
 
     const item = document.createElement('div');
     item.className = 'bg-[#fffdf9] rounded-2xl p-4 sm:p-5 shadow-sm shadow-[#101d3e]/5 border border-[#e5dcc9] hover:border-[#c89b3c]/60 dark:bg-[#0e152b]/90 dark:shadow-lg dark:shadow-slate-950/50 dark:border-indigo-300/15 dark:hover:border-indigo-400/35 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5';
@@ -784,10 +739,9 @@ function renderMonthView(container) {
           ${renderEntityLink(w.name, 'ward', canNavigateToWard(w.name) ? w.name : '', 'font-extrabold text-base text-slate-900 dark:text-white')}
           <span class="text-slate-300 dark:text-slate-600 text-xs">·</span>
           ${renderTimeText(getWardTime(w, selectedKey), { sizeClass: 'text-sm font-semibold' })}
-          ${(eff.hcOverridden || eff.compOverridden || eff.generalNotes.length > 0) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30">Swapped / Updated</span>' : ''}
+          ${(eff.hcOverridden || eff.compOverridden) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30">Swapped / Updated</span>' : ''}
         </div>
         ${renderBuildingLink(w)}
-        ${renderOverrideBanner(notesList)}
       </div>
 
       <div class="grid grid-cols-2 items-start gap-4 sm:flex sm:items-start sm:gap-6 sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-white/10">

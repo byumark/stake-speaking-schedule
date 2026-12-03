@@ -164,8 +164,9 @@ test('renderCards renders Ward view with multi-year ward times, escaped HTML, an
   assert.match(html, /10:30 AM/);
   // Theme HTML is escaped
   assert.match(html, /Peace &amp; &lt;Joy&gt;/);
-  // Override note appears once (only in yearNow-12, not nextYear-01)
-  assert.equal((html.match(/Swapped for travel/g) || []).length, 1);
+  // Override applies only to yearNow-12 (Updated badge shown once), while internal override note is never displayed
+  assert.equal((html.match(/>Updated</g) || []).length, 1);
+  assert.doesNotMatch(html, /Swapped for travel/);
   // Lookahead months without approved themes/talks render "Theme to be announced"
   assert.match(html, /Theme to be announced/);
   assert.match(html, /Conference talks to be announced\./);
@@ -179,11 +180,11 @@ test('renderCards renders High Council, Companion Individual, Companion Org, and
   const { yearNow, nextYear } = seedTestData();
 
   const cases = [
-    { tab: 'highCouncil', selection: 'Brother Alpha', expect: [/9:00 AM/, /10:30 AM/, /Sandy 2nd/, /Test Talk/], forbid: [] },
-    { tab: 'companion', selection: 'RS Pres', expect: [/Covered by Mary Smith/, /10:30 AM/], forbid: [/Test Talk/, /New Year Theme/, /talks-drawer/] },
-    { tab: 'companion', selection: 'ORG_RS', expect: [/Swapped/, /Mary Smith/, /Jane Doe/], forbid: [/Test Talk/, /New Year Theme/, /talks-drawer/] },
-    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /Time TBD/, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div[^>]*>RS Pres<\/div>/], forbid: [] },
-    { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, /Swapped \/ Updated/], forbid: [] }
+    { tab: 'highCouncil', selection: 'Brother Alpha', expect: [/9:00 AM/, /10:30 AM/, /Sandy 2nd/, /Test Talk/], forbid: [/Swapped for travel/] },
+    { tab: 'companion', selection: 'RS Pres', expect: [/Covered by Mary Smith/, /10:30 AM/], forbid: [/Test Talk/, /New Year Theme/, /talks-drawer/, /Swapped for travel/] },
+    { tab: 'companion', selection: 'ORG_RS', expect: [/Swapped/, /Mary Smith/, /Jane Doe/], forbid: [/Test Talk/, /New Year Theme/, /talks-drawer/, /Swapped for travel/] },
+    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /Time TBD/, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div[^>]*>RS Pres<\/div>/], forbid: [/Swapped for travel/] },
+    { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, /Swapped \/ Updated/], forbid: [/Swapped for travel/] }
   ];
 
   for (const c of cases) {

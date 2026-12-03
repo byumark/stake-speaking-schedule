@@ -1,7 +1,7 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '3.0';
+export const APP_VERSION = '3.0.1';
 export const APP_UPDATED = 'Dec 3, 2026';
 
 export const MONTHS = [
