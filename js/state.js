@@ -1,8 +1,8 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '2.2';
-export const APP_UPDATED = 'Nov 28, 2026';
+export const APP_VERSION = '2.3';
+export const APP_UPDATED = 'Dec 2, 2026';
 
 export const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -21,7 +21,7 @@ export const ORG_DEFINITIONS = {
 export const VALID_TABS = ['highCouncil', 'companion', 'ward', 'month'];
 
 const STORAGE_KEY = 'stakeScheduleState_v1';
-const DATA_CACHE_KEY = 'stakeScheduleDataCache_v2';
+const DATA_CACHE_KEY = 'stakeScheduleDataCache_v3';
 
 // -------------------------------------------------------------
 // Shared Dynamic Store & UI State
@@ -130,35 +130,35 @@ export function formatPeriodLabel(periodOrKey, { forceYear = false } = {}) {
 
 export function rebuildPeriods() {
   const periodMap = new Map();
-  const addKey = (key) => {
-    if (!key || periodMap.has(key)) return;
+  const addYearMonthKey = (key) => {
+    if (!key || !/^\d{4}-\d{2}$/.test(key) || periodMap.has(key)) return;
     const parsed = parsePeriod(key);
     if (parsed) periodMap.set(parsed.key, parsed);
   };
 
+  Object.entries(state.themes).forEach(([k, data]) => {
+    if (data && ((data.theme && data.theme.trim()) || (data.talks && data.talks.length > 0))) {
+      addYearMonthKey(k);
+    }
+  });
+
+  state.overrides.forEach(ov => {
+    if (ov.periodKey) addYearMonthKey(ov.periodKey);
+  });
+
   Object.values(state.hcScheduleGrid).forEach(wardMap => {
     Object.entries(wardMap || {}).forEach(([k, val]) => {
-      if (val) addKey(k);
+      if (val) addYearMonthKey(k);
     });
   });
 
   Object.values(state.compScheduleGrid).forEach(wardMap => {
     Object.entries(wardMap || {}).forEach(([k, val]) => {
-      if (val) addKey(k);
+      if (val) addYearMonthKey(k);
     });
   });
 
-  Object.entries(state.themes).forEach(([k, data]) => {
-    if (data && ((data.theme && data.theme.trim()) || (data.talks && data.talks.length > 0))) {
-      addKey(k);
-    }
-  });
-
-  state.overrides.forEach(ov => {
-    if (ov.periodKey) addKey(ov.periodKey);
-  });
-
-  // Fallback if sheet had no populated periods yet
+  // Fallback if no year-specific themes/overrides/rows exist yet
   if (periodMap.size === 0) {
     const year = new Date().getFullYear();
     MONTHS.forEach(m => {
@@ -308,8 +308,14 @@ export function saveState() {
 // Schedule Resolution with Overrides Support
 // -------------------------------------------------------------
 export function getEffectiveAssignment(wardName, periodKey) {
-  const origHC = (state.hcScheduleGrid[wardName] && state.hcScheduleGrid[wardName][periodKey]) || '';
-  const origCompRole = (state.compScheduleGrid[wardName] && state.compScheduleGrid[wardName][periodKey]) || '';
+  const period = parsePeriod(periodKey);
+  const monthName = period ? period.month : '';
+  const hcWard = state.hcScheduleGrid[wardName] || {};
+  const compWard = state.compScheduleGrid[wardName] || {};
+
+  // Prefer year-specific override/grid cell if present, otherwise use the static 12-month template
+  const origHC = hcWard[periodKey] || (monthName && hcWard[monthName]) || '';
+  const origCompRole = compWard[periodKey] || (monthName && compWard[monthName]) || '';
   const origCompName = origCompRole ? (state.companionRoles[origCompRole] || origCompRole) : '';
 
   let hc = origHC;

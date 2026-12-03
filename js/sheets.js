@@ -118,14 +118,17 @@ function parseScheduleTab(rows, { captureCompanionSummary = false } = {}) {
     rows.slice(1).forEach(r => {
       const yearVal = yearColIdx !== -1 ? (r[yearColIdx] || '').trim() : '';
       const monthVal = (r[monthColIdx] || '').trim();
+      const hasExplicitYear = Boolean(yearVal) || /\b20\d{2}\b/.test(monthVal);
       const period = parsePeriod(monthVal, yearVal);
 
       if (period) {
+        // Static 12-month template (no Year column) stores by month name; multi-year rows store by "YYYY-MM"
+        const slotKey = hasExplicitYear ? period.key : period.month;
         wardCols.forEach(({ colIdx, wardName }) => {
           const val = (r[colIdx] || '').trim();
           if (val) {
             if (!grid[wardName]) grid[wardName] = {};
-            grid[wardName][period.key] = val;
+            grid[wardName][slotKey] = val;
           }
         });
       }
