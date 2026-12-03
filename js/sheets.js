@@ -2,6 +2,7 @@ import {
   state,
   parsePeriod,
   rebuildPeriods,
+  validateScheduleData,
   hasAnyScheduleData,
   saveCachedSheetData,
   getOrgKeyForName
@@ -458,6 +459,10 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
     }
 
     rebuildPeriods();
+    const warnings = validateScheduleData();
+    if (warnings.length > 0) {
+      console.warn('Schedule data integrity warnings:', warnings);
+    }
     state.isDataLoaded = true;
 
     if (coreSuccessCount === 0) {
@@ -472,8 +477,10 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
       state.lastSyncError = false;
       saveCachedSheetData();
       if (setStatusBadge) {
-        if (coreSuccessCount === coreTotal) {
+        if (coreSuccessCount === coreTotal && warnings.length === 0) {
           setStatusBadge('live', 'Live Google Sheet Connected');
+        } else if (warnings.length > 0) {
+          setStatusBadge('warn', `Sheet Check: ${warnings.length} issue${warnings.length === 1 ? '' : 's'} · Tap to Refresh`);
         } else {
           setStatusBadge('warn', 'Partially Synced · Tap to Refresh');
         }

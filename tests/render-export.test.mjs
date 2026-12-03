@@ -162,6 +162,8 @@ test('renderCards renders Ward view with multi-year ward times, escaped HTML, an
   // Lookahead months without approved themes/talks render "To be announced"
   assert.match(html, /To be announced/);
   assert.match(html, /Conference talks to be announced\./);
+  // Companion position sits below companion's name, not inline with COMPANION header
+  assert.match(html, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div class="text-xs text-slate-500 font-medium">RS Pres<\/div>/);
 });
 
 test('renderCards renders High Council, Companion Individual, Companion Org, and Month views cleanly', () => {
@@ -171,7 +173,7 @@ test('renderCards renders High Council, Companion Individual, Companion Org, and
     { tab: 'highCouncil', selection: 'Brother Alpha', expect: [/9:00 AM/, /10:30 AM/, /Sandy 2nd/] },
     { tab: 'companion', selection: 'RS Pres', expect: [/Covered by Mary Smith/, /10:30 AM/] },
     { tab: 'companion', selection: 'ORG_RS', expect: [/Swapped/, /Mary Smith/, /Jane Doe/] },
-    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /10:15 AM/] },
+    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /10:15 AM/, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div class="text-xs text-slate-500 font-medium">RS Pres<\/div>/] },
     { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, /Swapped \/ Updated/] }
   ];
 

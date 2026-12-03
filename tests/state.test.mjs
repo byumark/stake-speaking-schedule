@@ -14,6 +14,7 @@ import {
   formatPeriodLabel,
   hasStaticScheduleTemplate,
   rebuildPeriods,
+  validateScheduleData,
   getOrgKeyForName,
   getOrgDefinitions,
   getWardInfo,
@@ -44,6 +45,7 @@ function resetState() {
   state.showOffMonths = false;
   state.isSyncing = false;
   state.lastSyncError = false;
+  state.dataWarnings = [];
 }
 
 beforeEach(() => {
@@ -292,6 +294,44 @@ test('getOrgKeyForName and getOrgDefinitions map known/custom orgs and fall back
   const custom = { ORG_MISSIONARY_PREP: { name: 'Missionary Prep', roles: ['Prep Lead'] } };
   state.orgDefinitions = custom;
   assert.equal(getOrgDefinitions(), custom);
+});
+
+test('validateScheduleData passes on clean data and catches missing wards, typos, double-bookings, and time collisions', () => {
+  const futureYear = new Date().getFullYear() + 1;
+  state.wards = [
+    { id: 1, name: 'Sandy 2nd', building: 'East Building', time: '9:00 AM', timesByYear: { [futureYear]: '9:00 AM' } },
+    { id: 2, name: 'Hidden Creek', building: 'East Building', time: '10:30 AM', timesByYear: { [futureYear]: '10:30 AM' } }
+  ];
+  state.companionRoles = { 'RS Pres': 'Jane Doe', 'YW Pres': 'Mary Smith' };
+  state.hcScheduleGrid = {
+    'Sandy 2nd': { January: 'Brother Alpha' },
+    'Hidden Creek': { January: 'Brother Beta' }
+  };
+  state.compScheduleGrid = {
+    'Sandy 2nd': { January: 'RS Pres' },
+    'Hidden Creek': { January: 'YW Pres' }
+  };
+  state.themes = { [`${futureYear}-01`]: { theme: 'Faith', talks: [] } };
+  rebuildPeriods({ lookaheadMonths: 0 });
+
+  assert.deepEqual(validateScheduleData(), []);
+
+  // Introduce 5 distinct data issues
+  state.wards.push({ id: 3, name: 'Fairoaks', building: 'East Building', time: '9:00 AM', timesByYear: { [futureYear]: '9:00 AM' } }); // missing from hcScheduleGrid + collides with Sandy 2nd at 9:00 AM
+  state.hcScheduleGrid['Hidden Creek'].January = 'Brother Alpha'; // HC double-booked
+  state.compScheduleGrid['Hidden Creek'].January = 'RS Pres'; // Companion double-booked
+  state.compScheduleGrid['Sandy 2nd'].February = 'RS President'; // Unknown role typo
+  state.overrides = [
+    { periodKey: `${futureYear}-01`, year: futureYear, month: 'January', ward: 'Sandy 2nd Ward', roleType: 'HC', replacement: 'Sub', note: '' }
+  ]; // Unknown ward typo
+
+  const warnings = validateScheduleData();
+  assert.ok(warnings.some(w => w.includes('Fairoaks') && w.includes('missing')), 'Should catch missing ward');
+  assert.ok(warnings.some(w => w.includes('Unknown companion role "RS President"')), 'Should catch unknown companion role');
+  assert.ok(warnings.some(w => w.includes('unknown ward "Sandy 2nd Ward"')), 'Should catch unknown override ward');
+  assert.ok(warnings.some(w => w.includes('Double-booked High Councilor: Brother Alpha')), 'Should catch HC double-booking');
+  assert.ok(warnings.some(w => w.includes('Double-booked Companion: RS Pres')), 'Should catch Companion double-booking');
+  assert.ok(warnings.some(w => w.includes('Building time collision') && w.includes('East Building')), 'Should catch building time collision');
 });
 
 test('cache persistence and loadSavedState work with localStorage and URL params', () => {

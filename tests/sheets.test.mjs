@@ -18,6 +18,7 @@ function resetState() {
   state.isDataLoaded = false;
   state.isSyncing = false;
   state.lastSyncError = false;
+  state.dataWarnings = [];
 }
 
 const FIXTURES = {
@@ -217,6 +218,39 @@ test('syncGoogleSheetData supports legacy single Time column and explicit multi-
     assert.ok(getOrgDefinitions().ORG_RS.roles.includes('RS Pres'));
   } finally {
     globalThis.fetch = prevFetch;
+  }
+});
+
+test('syncGoogleSheetData sets warn status badge when sheet has integrity issues like double-booking', async () => {
+  const prevFetch = globalThis.fetch;
+  const prevWarn = console.warn;
+  console.warn = () => {};
+  globalThis.fetch = makeFetchMock((url) => {
+    if (url.includes('sheet=Overrides')) return 'Year,Month,Ward,Role,Replacement,Note';
+    const match = url.match(/gid=(\d+)/);
+    if (!match) return null;
+    if (match[1] === '1849874196') {
+      // Both wards assigned Brother Alpha in January -> double-booking
+      return [
+        'Month,Sandy 2nd,Mingo Branch',
+        'December,Brother Alpha,Brother Beta',
+        'January,Brother Alpha,Brother Alpha'
+      ].join('\n');
+    }
+    return FIXTURES[`gid${match[1]}`] || null;
+  });
+
+  const badges = [];
+  try {
+    await syncGoogleSheetData({
+      setStatusBadge: (type, text) => badges.push({ type, text })
+    });
+    assert.ok(state.dataWarnings.some(w => w.includes('Double-booked High Councilor: Brother Alpha')));
+    assert.equal(badges.at(-1).type, 'warn');
+    assert.match(badges.at(-1).text, /Sheet Check:/);
+  } finally {
+    globalThis.fetch = prevFetch;
+    console.warn = prevWarn;
   }
 });
 

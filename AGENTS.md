@@ -11,18 +11,22 @@ Static GitHub Pages web app for a Stake Speaking Schedule, backed by a public Go
 ## Project Layout
 - `index.html` — Page shell, Tailwind CDN, mobile fixed bottom nav / desktop pill tabs, Guidelines modal (`#guidelinesModal`), toast, version footer (`#appVersionText`).
 - `styles.css` — Inter font, `<details class="talks-drawer">` chevron toggle, `@media print` rules.
-- `js/state.js` — App version (`APP_VERSION`, `APP_UPDATED`), constants (`MONTHS`, `ORG_DEFINITIONS`, `VALID_TABS`), shared `state`, multi-year period helpers (`YYYY-MM`), `getWardTime`, `getEffectiveAssignment`, `escapeHTML`, `localStorage` cache/state + URL sync.
+- `js/state.js` — App version (`APP_VERSION`, `APP_UPDATED`), constants (`MONTHS`, `ORG_DEFINITIONS`, `VALID_TABS`, `LOOKAHEAD_MONTHS`), shared `state`, multi-year period helpers (`YYYY-MM`), `getWardTime`, `getEffectiveAssignment`, `validateScheduleData`, `escapeHTML`, `localStorage` cache/state + URL sync.
 - `js/sheets.js` — Parallel `Promise.allSettled` Google Sheet CSV sync (published CSV by `gid` with `gviz` fallback), CSV parser, tab parsers.
 - `js/render.js` — Card renderers for all 5 views (`highCouncil`, `companion` individual, `companion` org `ORG_*`, `ward`, `month`), loading skeleton, empty/error states.
 - `js/export.js` — Plain-text clipboard export (`copyScheduleToClipboard`) and Web Share API / share-link copy (`shareCurrentView`).
 - `js/app.js` — `DOMContentLoaded` bootstrap, cache hydration, dropdown population, event wiring/delegation, Guidelines modal (with dynamic Mingo Branch time).
-- `tests/*.test.mjs` — Syntax check + unit/integration/smoke tests (`.mjs` avoids needing `package.json`).
+- `tests/*.test.mjs` — Offline syntax check + unit/integration/smoke tests (`.mjs` avoids needing `package.json`).
+- `tests/verify-live-sheet.mjs` — On-demand live Google Sheet validator (fetches real published CSVs and runs `validateScheduleData`).
 - `.githooks/pre-commit`, `.githooks/pre-push` — Run `node --test tests/*.test.mjs`.
 
 ## Commands
 ```bash
 # Run full test suite (includes `node --check` on all js/*.js)
 node --test tests/*.test.mjs
+
+# Validate the live published Google Sheet data end-to-end
+node tests/verify-live-sheet.mjs
 
 # Local preview (must use HTTP; ES modules fail over file://)
 python3 -m http.server 8000

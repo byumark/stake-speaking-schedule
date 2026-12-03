@@ -1,7 +1,7 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '2.5';
+export const APP_VERSION = '2.6';
 export const APP_UPDATED = 'Dec 2, 2026';
 
 export const MONTHS = [
@@ -71,7 +71,8 @@ export const state = {
   showPastMonths: false,
   showOffMonths: false,
   isSyncing: false,
-  lastSyncError: false
+  lastSyncError: false,
+  dataWarnings: []
 };
 
 // -------------------------------------------------------------
@@ -248,6 +249,7 @@ export function loadCachedSheetData() {
     if (cached.COMP_SCHEDULE_GRID && typeof cached.COMP_SCHEDULE_GRID === 'object') state.compScheduleGrid = cached.COMP_SCHEDULE_GRID;
     if (Array.isArray(cached.OVERRIDES)) state.overrides = cached.OVERRIDES;
     rebuildPeriods();
+    validateScheduleData();
     return hasAnyScheduleData();
   } catch (e) {
     return false;
@@ -433,4 +435,104 @@ export function getEffectiveAssignment(wardName, periodKey) {
     compNote,
     generalNotes
   };
+}
+
+// -------------------------------------------------------------
+// Schedule Data Integrity Validation
+// -------------------------------------------------------------
+export function validateScheduleData() {
+  const warnings = [];
+  const wardNamesLower = new Set(state.wards.map(w => w.name.trim().toLowerCase()));
+  const hasHcGrid = Object.keys(state.hcScheduleGrid).length > 0;
+  const hasCompRoles = Object.keys(state.companionRoles).length > 0;
+
+  // 1. Every ward should have High Council schedule entries (catches renamed ward headers)
+  if (hasHcGrid) {
+    state.wards.forEach(w => {
+      const wardGrid = state.hcScheduleGrid[w.name];
+      if (!wardGrid || Object.keys(wardGrid).length === 0) {
+        warnings.push(`Ward "${w.name}" is missing from the High Council schedule`);
+      }
+    });
+  }
+
+  // 2. Every role in Companion Schedule should exist in Companion Speakers (catches typos)
+  if (hasCompRoles) {
+    const validRoles = new Set(Object.keys(state.companionRoles));
+    const seenUnknown = new Set();
+    Object.entries(state.compScheduleGrid).forEach(([wardName, slots]) => {
+      Object.entries(slots || {}).forEach(([slot, role]) => {
+        if (role && !validRoles.has(role)) {
+          const sig = `${wardName}|${slot}|${role}`;
+          if (!seenUnknown.has(sig)) {
+            seenUnknown.add(sig);
+            warnings.push(`Unknown companion role "${role}" in ${wardName} (${slot})`);
+          }
+        }
+      });
+    });
+  }
+
+  // 3. Every Override ward should match a real ward (catches silent override misses)
+  if (wardNamesLower.size > 0) {
+    state.overrides.forEach(ov => {
+      if (ov.ward && !wardNamesLower.has(ov.ward.trim().toLowerCase())) {
+        warnings.push(`Override references unknown ward "${ov.ward}" (${ov.periodKey})`);
+      }
+    });
+  }
+
+  // 4. No High Councilor or Companion double-booked in the same upcoming period
+  state.periods.forEach(period => {
+    if (isPeriodPast(period)) return;
+    const hcBySpeaker = new Map();
+    const compByRole = new Map();
+
+    state.wards.forEach(w => {
+      const eff = getEffectiveAssignment(w.name, period.key);
+      if (eff.hc) {
+        const key = eff.hc.toLowerCase();
+        if (!hcBySpeaker.has(key)) hcBySpeaker.set(key, { name: eff.hc, wards: [] });
+        hcBySpeaker.get(key).wards.push(w.name);
+      }
+      if (eff.compRole) {
+        const key = eff.compRole.toLowerCase();
+        if (!compByRole.has(key)) compByRole.set(key, { role: eff.compRole, wards: [] });
+        compByRole.get(key).wards.push(w.name);
+      }
+    });
+
+    const label = formatPeriodLabel(period, { forceYear: true });
+    hcBySpeaker.forEach(({ name, wards }) => {
+      if (wards.length > 1) {
+        warnings.push(`Double-booked High Councilor: ${name} in ${label} (${wards.join(', ')})`);
+      }
+    });
+    compByRole.forEach(({ role, wards }) => {
+      if (wards.length > 1) {
+        warnings.push(`Double-booked Companion: ${role} in ${label} (${wards.join(', ')})`);
+      }
+    });
+  });
+
+  // 5. No same-building/same-time collisions on Wards for active years
+  const activeYears = Array.from(new Set(state.periods.filter(p => !isPeriodPast(p)).map(p => p.year)));
+  activeYears.forEach(year => {
+    const bySlot = new Map();
+    state.wards.forEach(w => {
+      if (!w.building) return;
+      const time = getWardTime(w, `${year}-01`);
+      const slotKey = `${w.building.trim().toLowerCase()}|${time.trim().toLowerCase()}`;
+      if (!bySlot.has(slotKey)) bySlot.set(slotKey, { building: w.building, time, wards: [] });
+      bySlot.get(slotKey).wards.push(w.name);
+    });
+    bySlot.forEach(({ building, time, wards }) => {
+      if (wards.length > 1) {
+        warnings.push(`Building time collision in ${year}: ${building} at ${time} (${wards.join(', ')})`);
+      }
+    });
+  });
+
+  state.dataWarnings = warnings;
+  return warnings;
 }

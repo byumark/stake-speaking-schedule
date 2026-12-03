@@ -666,12 +666,10 @@ function renderWardView(container) {
             ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', 'font-bold text-slate-900 text-sm') : '<span class="font-bold text-slate-900 text-sm block">None</span>'}
           </div>
           <div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex flex-wrap items-center sm:justify-end gap-x-1">
-              <span>COMPANION</span>
-              ${eff.compRole && eff.compRole !== eff.compName ? `<span class="text-slate-300">·</span><span class="normal-case tracking-normal font-semibold text-slate-500">${escapeHTML(eff.compRole)}</span>` : ''}
-            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">COMPANION</span>
             ${eff.compOverridden ? `<span class="text-xs text-slate-400 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
             ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', 'font-bold text-slate-900 text-sm') : '<span class="font-bold text-slate-900 text-sm block">None</span>'}
+            ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs text-slate-500 font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
           </div>
         </div>
       </div>
@@ -755,12 +753,10 @@ function renderMonthView(container) {
           ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', 'font-bold text-slate-900 text-sm') : '<span class="font-bold text-slate-900 text-sm block">Unassigned</span>'}
         </div>
         <div class="sm:min-w-[140px]">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex flex-wrap items-center sm:justify-end gap-x-1">
-            <span>COMPANION</span>
-            ${eff.compRole && eff.compRole !== eff.compName ? `<span class="text-slate-300">·</span><span class="normal-case tracking-normal font-semibold text-slate-500">${escapeHTML(eff.compRole)}</span>` : ''}
-          </div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">COMPANION</span>
           ${eff.compOverridden ? `<span class="text-xs text-slate-400 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
           ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', 'font-bold text-slate-900 text-sm') : '<span class="font-bold text-slate-900 text-sm block">None</span>'}
+          ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs text-slate-500 font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
         </div>
       </div>
     `;
