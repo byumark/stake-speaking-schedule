@@ -1,7 +1,7 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '2.7';
+export const APP_VERSION = '2.8';
 export const APP_UPDATED = 'Dec 2, 2026';
 
 export const MONTHS = [
@@ -290,8 +290,9 @@ export function getWardTime(wardOrName, periodOrKey = null) {
     : null;
   const targetYear = parsed ? parsed.year : new Date().getFullYear();
 
-  if (ward.timesByYear && ward.timesByYear[targetYear]) {
-    return ward.timesByYear[targetYear];
+  const hasYearTimes = Boolean(ward.hasYearTimes) || (ward.timesByYear && Object.keys(ward.timesByYear).length > 0);
+  if (hasYearTimes) {
+    return (ward.timesByYear && ward.timesByYear[targetYear]) || 'Time TBD';
   }
   return ward.time || '10:00 AM';
 }
@@ -527,13 +528,14 @@ export function validateScheduleData() {
     });
   });
 
-  // 5. No same-building/same-time collisions on Wards for active years
+  // 5. No same-building/same-time collisions on Wards for active years (skip Time TBD)
   const activeYears = Array.from(new Set(state.periods.filter(p => !isPeriodPast(p)).map(p => p.year)));
   activeYears.forEach(year => {
     const bySlot = new Map();
     state.wards.forEach(w => {
       if (!w.building) return;
       const time = getWardTime(w, `${year}-01`);
+      if (!time || time === 'Time TBD') return;
       const slotKey = `${w.building.trim().toLowerCase()}|${time.trim().toLowerCase()}`;
       if (!bySlot.has(slotKey)) bySlot.set(slotKey, { building: w.building, time, wards: [] });
       bySlot.get(slotKey).wards.push(w.name);
@@ -544,6 +546,32 @@ export function validateScheduleData() {
       }
     });
   });
+
+  // 6. Ward meeting time completeness (current year required; no partial future years)
+  const yearModeWards = state.wards.filter(w => Boolean(w.hasYearTimes) || (w.timesByYear && Object.keys(w.timesByYear).length > 0));
+  if (yearModeWards.length > 0 && state.wards.length > 0) {
+    const curYear = new Date().getFullYear();
+    const missingCurYear = state.wards
+      .filter(w => !(w.timesByYear && w.timesByYear[curYear]))
+      .map(w => w.name);
+    if (missingCurYear.length > 0 && activeYears.includes(curYear)) {
+      warnings.push(`Missing ${curYear} meeting time for ${missingCurYear.join(', ')}`);
+    }
+
+    const populatedYears = new Set();
+    state.wards.forEach(w => {
+      Object.keys(w.timesByYear || {}).forEach(yr => populatedYears.add(Number(yr)));
+    });
+    [...populatedYears].sort((a, b) => a - b).forEach(yr => {
+      if (yr === curYear) return;
+      const missing = state.wards
+        .filter(w => !(w.timesByYear && w.timesByYear[yr]))
+        .map(w => w.name);
+      if (missing.length > 0 && missing.length < state.wards.length) {
+        warnings.push(`Incomplete ${yr} meeting times — missing for ${missing.join(', ')}`);
+      }
+    });
+  }
 
   state.dataWarnings = warnings;
   return warnings;

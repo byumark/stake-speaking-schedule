@@ -266,12 +266,10 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
             ? (r[plainTimeIdx] || '').trim()
             : (yearTimeCols.length === 0 && r[4] ? r[4].trim() : '');
 
-          const populatedYears = Object.keys(timesByYear).map(Number).sort((a, b) => a - b);
-          const defaultTime =
-            timesByYear[curYear] ||
-            (populatedYears.length > 0 ? timesByYear[populatedYears[populatedYears.length - 1]] : '') ||
-            plainTime ||
-            '10:00 AM';
+          const hasYearTimes = yearTimeCols.length > 0;
+          const defaultTime = hasYearTimes
+            ? (timesByYear[curYear] || '')
+            : (plainTime || '10:00 AM');
 
           list.push({
             id: idx + 1,
@@ -279,7 +277,8 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
             building: (buildingIdx !== -1 ? r[buildingIdx] : r[2] || '').trim(),
             address: (addressIdx !== -1 ? r[addressIdx] : r[3] || '').trim(),
             time: defaultTime,
-            timesByYear
+            timesByYear,
+            hasYearTimes
           });
         });
         if (list.length > 0) {

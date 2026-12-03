@@ -31,7 +31,7 @@ const FIXTURES = {
   gid1: [
     '#,Ward,Building,Address,2026 Time,2027 Time',
     '1,Sandy 2nd,Stake Center,"123 Main St, Sandy, UT",9:00 AM,10:30 AM',
-    '2,Mingo Branch,Mingo Chapel,"456 Oak Ave, Sandy, UT",10:15 AM,'
+    '2,Mingo Branch,Mingo Chapel,"456 Oak Ave, Sandy, UT",10:15 AM,10:15 AM'
   ].join('\n'),
   gid2014075500: [
     'Role,Name,Organization',
@@ -109,13 +109,15 @@ test('syncGoogleSheetData parses all tabs, quoted CSV, per-year ward times, stat
     // Roster ignores "speaking" note row
     assert.deepEqual(state.highCouncil.map(h => h.name), ['Brother Alpha', 'Brother Beta']);
 
-    // Wards parse quoted addresses and per-year times with blank-year fallback
+    // Wards parse quoted addresses and per-year times
     assert.equal(state.wards.length, 2);
     assert.equal(state.wards[0].address, '123 Main St, Sandy, UT');
     assert.equal(getWardTime('Sandy 2nd', '2026-12'), '9:00 AM');
     assert.equal(getWardTime('Sandy 2nd', '2027-01'), '10:30 AM');
     assert.equal(getWardTime('Mingo Branch', '2026-12'), '10:15 AM');
     assert.equal(getWardTime('Mingo Branch', '2027-01'), '10:15 AM');
+    // Unpopulated future year returns Time TBD instead of leaking prior year's time
+    assert.equal(getWardTime('Sandy 2nd', '2028-01'), 'Time TBD');
 
     // Companion Speakers parses Organization column into dynamic orgDefinitions and preserves order
     assert.deepEqual(state.companionRoleOrder, ['RS Pres', 'YW Pres', 'YM Pres', 'Prep Lead']);

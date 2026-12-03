@@ -163,7 +163,7 @@ test('renderCards renders Ward view with multi-year ward times, escaped HTML, an
   assert.match(html, /To be announced/);
   assert.match(html, /Conference talks to be announced\./);
   // Companion position sits below companion's name, not inline with COMPANION header
-  assert.match(html, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div class="text-xs text-slate-500 font-medium">RS Pres<\/div>/);
+  assert.match(html, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div[^>]*>RS Pres<\/div>/);
 });
 
 test('renderCards renders High Council, Companion Individual, Companion Org, and Month views cleanly', () => {
@@ -173,7 +173,7 @@ test('renderCards renders High Council, Companion Individual, Companion Org, and
     { tab: 'highCouncil', selection: 'Brother Alpha', expect: [/9:00 AM/, /10:30 AM/, /Sandy 2nd/] },
     { tab: 'companion', selection: 'RS Pres', expect: [/Covered by Mary Smith/, /10:30 AM/] },
     { tab: 'companion', selection: 'ORG_RS', expect: [/Swapped/, /Mary Smith/, /Jane Doe/] },
-    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /10:15 AM/, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div class="text-xs text-slate-500 font-medium">RS Pres<\/div>/] },
+    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /Time TBD/, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div[^>]*>RS Pres<\/div>/] },
     { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, /Swapped \/ Updated/] }
   ];
 
@@ -224,12 +224,12 @@ test('copyScheduleToClipboard outputs accurate per-year ward times and overrides
   assert.match(copiedText, /Sandy 2nd at 9:00 AM/);
   assert.match(copiedText, /Sandy 2nd at 10:30 AM/);
 
-  // Month export for next year uses 2027 time for Sandy 2nd and fallback for Mingo Branch
+  // Month export for next year uses 2027 time for Sandy 2nd and Time TBD for Mingo Branch (unset in nextYear)
   state.currentTab = 'month';
   state.currentSelection = `${nextYear}-01`;
   await copyScheduleToClipboard(showToast);
   assert.match(copiedText, /Sandy 2nd \(10:30 AM\)/);
-  assert.match(copiedText, /Mingo Branch \(10:15 AM\)/);
+  assert.match(copiedText, /Mingo Branch \(Time TBD\)/);
 
   // Sheet-driven custom organization view renders and exports cleanly
   state.compScheduleGrid['Mingo Branch'].January = 'Prep Lead';

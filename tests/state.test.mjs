@@ -187,8 +187,8 @@ test('getWardTime resolves per-year meeting times and falls back cleanly', () =>
   assert.equal(getWardTime('Sandy 2nd', '2027-01'), '10:30 AM');
   assert.equal(getWardTime('sandy 2nd', parsePeriod('2027-06')), '10:30 AM');
 
-  // Blank 2027 time falls back to ward.time
-  assert.equal(getWardTime('Mingo Branch', '2027-01'), '10:15 AM');
+  // Blank 2027 time does NOT fall back to 2026 time — returns Time TBD
+  assert.equal(getWardTime('Mingo Branch', '2027-01'), 'Time TBD');
 
   // Unknown ward falls back to 10:00 AM
   assert.equal(getWardTime('Unknown Ward', '2026-12'), '10:00 AM');
@@ -351,6 +351,21 @@ test('validateScheduleData passes on clean data and catches missing wards, typos
   assert.ok(warnings.some(w => w.includes('Double-booked High Councilor: Brother Alpha')), 'Should catch HC double-booking');
   assert.ok(warnings.some(w => w.includes('Double-booked Companion: RS Pres')), 'Should catch Companion double-booking');
   assert.ok(warnings.some(w => w.includes('Building time collision') && w.includes('East Building')), 'Should catch building time collision');
+
+  // Ward time completeness: partial future year warns, all-TBD future year does NOT warn
+  state.wards = [
+    { id: 1, name: 'Sandy 2nd', building: 'East Building', time: '9:00 AM', hasYearTimes: true, timesByYear: { [new Date().getFullYear()]: '9:00 AM', [futureYear]: '10:30 AM' } },
+    { id: 2, name: 'Hidden Creek', building: 'East Building', time: '10:30 AM', hasYearTimes: true, timesByYear: { [new Date().getFullYear()]: '10:30 AM' } }
+  ];
+  state.hcScheduleGrid = { 'Sandy 2nd': { January: 'Brother Alpha' }, 'Hidden Creek': { January: 'Brother Beta' } };
+  state.compScheduleGrid = { 'Sandy 2nd': { January: 'RS Pres' }, 'Hidden Creek': { January: 'YW Pres' } };
+  state.overrides = [];
+  const partialWarnings = validateScheduleData();
+  assert.ok(partialWarnings.some(w => w.includes(`Incomplete ${futureYear} meeting times`) && w.includes('Hidden Creek')));
+
+  // When ALL wards are TBD for futureYear, no incomplete warning and no false Time TBD collision
+  delete state.wards[0].timesByYear[futureYear];
+  assert.deepEqual(validateScheduleData(), []);
 });
 
 test('cache persistence and loadSavedState work with localStorage and URL params', () => {
