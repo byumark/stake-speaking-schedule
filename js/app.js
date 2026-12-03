@@ -84,9 +84,9 @@ function applyTabChrome(tabKey) {
     const btn = document.getElementById(`tab-${t}`);
     if (!btn) return;
     if (t === tabKey) {
-      btn.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold transition-all duration-150 bg-indigo-500/25 text-indigo-100 ring-1 ring-indigo-400/35 sm:shadow-sm';
+      btn.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold transition-all duration-150 bg-indigo-600 text-white ring-1 ring-indigo-300/40 shadow-md shadow-indigo-950/50';
     } else {
-      btn.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-medium transition-all duration-150 text-slate-400 hover:text-white';
+      btn.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-medium transition-all duration-150 text-slate-200/85 hover:text-white hover:bg-white/10';
     }
   });
 
