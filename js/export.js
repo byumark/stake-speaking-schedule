@@ -2,6 +2,7 @@ import {
   ORG_DEFINITIONS,
   state,
   getWardInfo,
+  getWardTime,
   isPeriodPast,
   formatPeriodLabel,
   getEffectiveAssignment,
@@ -66,9 +67,10 @@ export async function copyScheduleToClipboard(showToast) {
       }
 
       const ward = getWardInfo(assignedWard);
+      const wardTime = getWardTime(ward, period);
       const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
 
-      lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${ward.time || '10:00 AM'})${effective.hcOverridden ? ` [Sub for ${effective.origHC}]` : ''}`);
+      lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${wardTime})${effective.hcOverridden ? ` [Sub for ${effective.origHC}]` : ''}`);
       lines.push(`  Building: ${ward.building} (${ward.address})`);
       lines.push(`  Speaking With: ${effective.compName || 'None'}${effective.compRole && effective.compRole !== effective.compName ? ` [${effective.compRole}]` : ''}`);
       if (theme) lines.push(`  Theme: "${theme}"`);
@@ -89,7 +91,7 @@ export async function copyScheduleToClipboard(showToast) {
           if (orgMeta.roles.includes(eff.compRole) || orgMeta.roles.includes(eff.origCompRole)) {
             const ward = getWardInfo(wName);
             const swapTag = eff.compOverridden ? ` [Sub for ${eff.origCompName || eff.origCompRole}]` : '';
-            entries.push(`  • ${eff.compRole} (${eff.compName || eff.compRole})${swapTag} -> ${ward.name} at ${ward.time || '10:00 AM'} (with ${eff.hc || 'Unassigned'})`);
+            entries.push(`  • ${eff.compRole} (${eff.compName || eff.compRole})${swapTag} -> ${ward.name} at ${getWardTime(ward, period)} (with ${eff.hc || 'Unassigned'})`);
           }
         });
         if (entries.length > 0) {
@@ -124,9 +126,10 @@ export async function copyScheduleToClipboard(showToast) {
         }
 
         const ward = getWardInfo(assignedWard);
+        const wardTime = getWardTime(ward, period);
         const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
 
-        lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${ward.time || '10:00 AM'})${effective.compOverridden ? ` [Sub for ${effective.origCompName}]` : ''}`);
+        lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${wardTime})${effective.compOverridden ? ` [Sub for ${effective.origCompName}]` : ''}`);
         lines.push(`  Building: ${ward.building} (${ward.address})`);
         lines.push(`  Speaking With: ${effective.hc || 'None'} (High Council)`);
         if (theme) lines.push(`  Theme: "${theme}"`);
@@ -137,7 +140,7 @@ export async function copyScheduleToClipboard(showToast) {
     const wardName = state.currentSelection;
     const ward = getWardInfo(wardName);
     lines.push(`Sacrament Meeting Speaking Schedule: ${ward.name} (Generated ${timestamp})`);
-    lines.push(`Building: ${ward.building} (${ward.address}) - Time: ${ward.time}`);
+    lines.push(`Building: ${ward.building} (${ward.address})`);
     lines.push('----------------------------------------');
     state.periods.forEach(period => {
       const isPast = isPeriodPast(period);
@@ -146,7 +149,7 @@ export async function copyScheduleToClipboard(showToast) {
       const eff = getEffectiveAssignment(wardName, period.key);
       const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
 
-      lines.push(`${label}${isPast ? ' [Past]' : ''}:`);
+      lines.push(`${label}${isPast ? ' [Past]' : ''} (${getWardTime(ward, period)}):`);
       lines.push(`  High Council: ${eff.hc || 'None'}${eff.hcOverridden ? ` (Replaced ${eff.origHC})` : ''}`);
       lines.push(`  Companion: ${eff.compName || 'None'}${eff.compRole && eff.compRole !== eff.compName ? ` (${eff.compRole})` : ''}${eff.compOverridden ? ` (Replaced ${eff.origCompName})` : ''}`);
       if (theme) lines.push(`  Theme: "${theme}"`);
@@ -162,7 +165,7 @@ export async function copyScheduleToClipboard(showToast) {
     lines.push('----------------------------------------');
     state.wards.forEach(w => {
       const eff = getEffectiveAssignment(w.name, key);
-      lines.push(`${w.name} (${w.time}) [${w.building}]:`);
+      lines.push(`${w.name} (${getWardTime(w, key)}) [${w.building}]:`);
       lines.push(`  High Council: ${eff.hc || 'None'}${eff.hcOverridden ? ` (Sub for ${eff.origHC})` : ''} | Companion: ${eff.compName || 'None'}${eff.compOverridden ? ` (Sub for ${eff.origCompName})` : ''}`);
     });
   }

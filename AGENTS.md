@@ -1,0 +1,58 @@
+# AGENTS.md
+
+Static GitHub Pages web app for a Stake Speaking Schedule, backed by a public Google Sheet.
+
+## Tech Stack & Constraints
+- **Zero build step, zero `package.json`, zero npm dependencies.** Do not add bundlers, frameworks, or `node_modules` unless explicitly requested.
+- **Frontend:** Vanilla HTML (`index.html`), Tailwind CSS via CDN, minimal custom CSS (`styles.css`), native ES Modules (`<script type="module" src="js/app.js">`).
+- **Tests:** Built-in Node test runner (`node:test` + `node:assert/strict`, tested on Node v24).
+- **Privacy:** Both the repo and backing Google Sheet are public — **never store emails, phone numbers, or other PII** in code or sheet tabs.
+
+## Project Layout
+- `index.html` — Page shell, Tailwind CDN, mobile fixed bottom nav / desktop pill tabs, Guidelines modal (`#guidelinesModal`), toast, version footer (`#appVersionText`).
+- `styles.css` — Inter font, `<details class="talks-drawer">` chevron toggle, `@media print` rules.
+- `js/state.js` — App version (`APP_VERSION`, `APP_UPDATED`), constants (`MONTHS`, `ORG_DEFINITIONS`, `VALID_TABS`), shared `state`, multi-year period helpers (`YYYY-MM`), `getWardTime`, `getEffectiveAssignment`, `escapeHTML`, `localStorage` cache/state + URL sync.
+- `js/sheets.js` — Parallel `Promise.allSettled` Google Sheet CSV sync (published CSV by `gid` with `gviz` fallback), CSV parser, tab parsers.
+- `js/render.js` — Card renderers for all 5 views (`highCouncil`, `companion` individual, `companion` org `ORG_*`, `ward`, `month`), loading skeleton, empty/error states.
+- `js/export.js` — Plain-text clipboard export (`copyScheduleToClipboard`) and Web Share API / share-link copy (`shareCurrentView`).
+- `js/app.js` — `DOMContentLoaded` bootstrap, cache hydration, dropdown population, event wiring/delegation, Guidelines modal (with dynamic Mingo Branch time).
+- `tests/*.test.mjs` — Syntax check + unit/integration/smoke tests (`.mjs` avoids needing `package.json`).
+- `.githooks/pre-commit`, `.githooks/pre-push` — Run `node --test tests/*.test.mjs`.
+
+## Commands
+```bash
+# Run full test suite (includes `node --check` on all js/*.js)
+node --test tests/*.test.mjs
+
+# Local preview (must use HTTP; ES modules fail over file://)
+python3 -m http.server 8000
+
+# Enable local git hooks (one-time per clone)
+git config core.hooksPath .githooks
+```
+
+## Google Sheet Architecture
+- **Web Source Spreadsheet ID:** `1qSdJqlsYkEYSQduHuq1apx4bG8ztS3l3yxXjRByT2MQ` (`"2026 Stake Speaking Schedule - Web Source"`).
+- **Tab contracts & GIDs** (configured in `js/sheets.js` `TAB_GIDS`):
+  - `Schedule` (`1849874196`) & `Companion Schedule` (`2009813730`): Static 12-row (`January`–`December`) templates (`Month | <Ward names>`), stored by month name in `hcScheduleGrid` / `compScheduleGrid`. Also supports explicit `Year | Month` rows (`YYYY-MM` keys take precedence) and legacy horizontal layout.
+  - `Themes` (`2`), `Talks` (`3`), `Overrides` (`1142738936`): Year-scoped (`Year | Month | ...`). Populated `Themes`/`Talks`/`Overrides` determine active `state.periods` (`YYYY-MM`). `Overrides` is fetched via `gviz` by tab name.
+  - `Wards` (`1`): Supports year-labeled time columns (`2026 Time`, `2027 Time`, ...) parsed into `ward.timesByYear`, falling back to `ward.time` or `'10:00 AM'`.
+  - `High Council` (`2002153882`), `Companion Speakers` (`2014075500`): Rosters (`Companion Speakers` maps role keys like `RS Pres` -> display name).
+- **Sheet conventions:**
+  - `Talks` speaker names omit titles (e.g. `Dallin H. Oaks`, not `President Dallin H. Oaks`).
+  - Never run destructive `gsheets` mutations (`delete-sheet`, `delete-rows`, `delete-cols`, `clear`, `delete`) without explicit user confirmation.
+
+## Coding Conventions
+- **Tests required:** Always add or update tests in `tests/*.test.mjs` for any new or changed functionality, and verify `node --test tests/*.test.mjs` passes before committing or pushing.
+- **No inline JS handlers** in `index.html`. Bind listeners in `js/app.js` using IDs or delegated `data-*` attributes (`data-tab`, `data-nav-tab`, `data-nav-value`, `data-action`, `data-close-modal`).
+- **Canonical periods:** Always pass/store `"YYYY-MM"` keys internally (`parsePeriod`, `formatPeriodLabel`, `isPeriodPast`, `isPeriodCurrent`). Always resolve ward times via `getWardTime(ward, period)` rather than `ward.time` directly so cross-year schedules show the right year's meeting time.
+- **Override isolation:** Keep overrides keyed to `YYYY-MM` in `getEffectiveAssignment` so a swap in one year never bleeds into the same month of another year.
+- **XSS safety:** Escape all dynamic sheet strings with `escapeHTML()` when building HTML in `js/render.js`.
+- **Versioning & cache busting:** Update `APP_VERSION` and `APP_UPDATED` in `js/state.js` for user-facing changes (shown in the footer to verify GitHub Pages deployments). Bump `DATA_CACHE_KEY` (`stakeScheduleDataCache_v4`) whenever the cached data schema changes.
+
+## Gotchas
+- **Date-relative tests:** Write test fixtures relative to `new Date().getFullYear()` (as in `tests/state.test.mjs` and `tests/render-export.test.mjs`) so tests don't go stale when the calendar year changes.
+- **Template keys vs. periods:** `rebuildPeriods()` intentionally ignores non-`YYYY-MM` keys in `hcScheduleGrid`/`compScheduleGrid` so the static 12-month template doesn't invent periods outside populated `Themes`/`Talks`/`Overrides`.
+- **Published CSV delay:** Google's `/pub?output=csv` endpoint can lag sheet edits by a few minutes; `Overrides` uses `gviz` directly.
+- **Sheet grid size:** The `Talks` tab starts with 100 rows — check/expand row count before appending past row 100.
+- **`gsheets` CLI quirk:** Avoid `startIndex: 0` in `raw-batch` `insertDimension` (Go `omitempty` drops `0`).

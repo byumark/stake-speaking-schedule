@@ -1,0 +1,222 @@
+import test, { beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { state, rebuildPeriods } from '../js/state.js';
+import { renderCards } from '../js/render.js';
+import { copyScheduleToClipboard } from '../js/export.js';
+
+// Minimal DOM stub for zero-dependency render/export smoke tests
+function createFakeElement(tag = 'div') {
+  return {
+    tagName: tag.toUpperCase(),
+    className: '',
+    innerHTML: '',
+    children: [],
+    appendChild(node) {
+      if (node && node.isFragment) {
+        this.children.push(...node.children);
+      } else {
+        this.children.push(node);
+      }
+      return node;
+    },
+    toHTML() {
+      return this.innerHTML + this.children.map(c => c.toHTML()).join('');
+    }
+  };
+}
+
+let feedEl;
+let prevDocument;
+let prevNavigator;
+let prevWindow;
+let copiedText;
+
+function seedTestData() {
+  const yearNow = new Date().getFullYear();
+  const nextYear = yearNow + 1;
+
+  state.highCouncil = [
+    { id: 1, name: 'Brother Alpha' },
+    { id: 2, name: 'Brother Beta' }
+  ];
+  state.wards = [
+    {
+      id: 1,
+      name: 'Sandy 2nd',
+      building: 'Stake Center',
+      address: '123 Main St',
+      time: '9:00 AM',
+      timesByYear: { [yearNow]: '9:00 AM', [nextYear]: '10:30 AM' }
+    },
+    {
+      id: 2,
+      name: 'Mingo Branch',
+      building: 'Mingo Chapel',
+      address: '456 Oak Ave',
+      time: '10:15 AM',
+      timesByYear: { [yearNow]: '10:15 AM' }
+    }
+  ];
+  state.companionRoles = {
+    'RS Pres': 'Jane Doe',
+    'YW Pres': 'Mary Smith'
+  };
+  state.themes = {
+    [`${yearNow}-12`]: {
+      theme: 'Peace & <Joy>',
+      talks: [{ speaker: 'Elder X', title: 'Test Talk', url: 'https://example.com' }]
+    },
+    [`${nextYear}-01`]: {
+      theme: 'New Year Theme',
+      talks: []
+    }
+  };
+  state.hcScheduleGrid = {
+    'Sandy 2nd': { December: 'Brother Alpha', January: 'Brother Alpha' },
+    'Mingo Branch': { December: 'Brother Beta', January: 'Brother Beta' }
+  };
+  state.compScheduleGrid = {
+    'Sandy 2nd': { December: 'RS Pres', January: 'RS Pres' },
+    'Mingo Branch': { December: 'YW Pres', January: 'YW Pres' }
+  };
+  state.overrides = [
+    {
+      periodKey: `${yearNow}-12`,
+      year: yearNow,
+      month: 'December',
+      ward: 'Sandy 2nd',
+      roleType: 'Companion',
+      replacement: 'YW Pres',
+      note: 'Swapped for travel'
+    }
+  ];
+  state.isDataLoaded = true;
+  state.lastSyncError = false;
+  state.showPastMonths = true;
+  state.showOffMonths = false;
+  rebuildPeriods();
+
+  return { yearNow, nextYear };
+}
+
+beforeEach(() => {
+  copiedText = '';
+  feedEl = createFakeElement('div');
+  prevDocument = globalThis.document;
+  prevNavigator = globalThis.navigator;
+  prevWindow = globalThis.window;
+
+  globalThis.document = {
+    getElementById: (id) => (id === 'scheduleFeed' ? feedEl : null),
+    createElement: (tag) => createFakeElement(tag),
+    createDocumentFragment: () => ({
+      isFragment: true,
+      children: [],
+      appendChild(node) { this.children.push(node); }
+    })
+  };
+  globalThis.window = { isSecureContext: true };
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      clipboard: {
+        writeText: async (text) => { copiedText = text; }
+      }
+    }
+  });
+});
+
+afterEach(() => {
+  globalThis.document = prevDocument;
+  globalThis.window = prevWindow;
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: prevNavigator
+  });
+});
+
+test('renderCards renders Ward view with multi-year ward times, escaped HTML, and isolated overrides', () => {
+  const { yearNow, nextYear } = seedTestData();
+  state.currentTab = 'ward';
+  state.currentSelection = 'Sandy 2nd';
+
+  renderCards();
+  const html = feedEl.toHTML();
+
+  // Summary strip lists both years' times
+  assert.match(html, new RegExp(`${yearNow}: 9:00 AM · ${nextYear}: 10:30 AM`));
+  // Both times appear in cards
+  assert.match(html, /9:00 AM/);
+  assert.match(html, /10:30 AM/);
+  // Theme HTML is escaped
+  assert.match(html, /Peace &amp; &lt;Joy&gt;/);
+  // Override note appears once (only in yearNow-12, not nextYear-01)
+  assert.equal((html.match(/Swapped for travel/g) || []).length, 1);
+});
+
+test('renderCards renders High Council, Companion Individual, Companion Org, and Month views cleanly', () => {
+  const { yearNow, nextYear } = seedTestData();
+
+  const cases = [
+    { tab: 'highCouncil', selection: 'Brother Alpha', expect: [/9:00 AM/, /10:30 AM/, /Sandy 2nd/] },
+    { tab: 'companion', selection: 'RS Pres', expect: [/Covered by Mary Smith/, /10:30 AM/] },
+    { tab: 'companion', selection: 'ORG_RS', expect: [/Swapped/, /Mary Smith/, /Jane Doe/] },
+    { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /10:15 AM/] },
+    { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, /Swapped \/ Updated/] }
+  ];
+
+  for (const c of cases) {
+    state.currentTab = c.tab;
+    state.currentSelection = c.selection;
+    renderCards();
+    const html = feedEl.toHTML();
+    for (const re of c.expect) {
+      assert.match(html, re, `Expected ${re} in ${c.tab}/${c.selection}`);
+    }
+  }
+});
+
+test('renderCards renders loading skeleton and offline error state', () => {
+  state.isDataLoaded = false;
+  renderCards();
+  assert.match(feedEl.toHTML(), /animate-pulse/);
+
+  state.isDataLoaded = true;
+  state.lastSyncError = true;
+  state.highCouncil = [];
+  state.wards = [];
+  state.companionRoles = {};
+  renderCards();
+  assert.match(feedEl.toHTML(), /Unable to load schedule from Google Sheets/);
+});
+
+test('copyScheduleToClipboard outputs accurate per-year ward times and overrides across all views', async () => {
+  const { yearNow, nextYear } = seedTestData();
+  let toastMsg = '';
+  const showToast = (m) => { toastMsg = m; };
+
+  // Ward export
+  state.currentTab = 'ward';
+  state.currentSelection = 'Sandy 2nd';
+  await copyScheduleToClipboard(showToast);
+  assert.equal(toastMsg, 'Schedule text copied to clipboard!');
+  assert.match(copiedText, new RegExp(`December ${yearNow}.*\\(9:00 AM\\)`));
+  assert.match(copiedText, new RegExp(`January ${nextYear}.*\\(10:30 AM\\)`));
+  assert.match(copiedText, /Replaced Jane Doe/);
+
+  // Companion Org export includes override sub tag
+  state.currentTab = 'companion';
+  state.currentSelection = 'ORG_RS';
+  await copyScheduleToClipboard(showToast);
+  assert.match(copiedText, /\[Sub for Jane Doe\]/);
+  assert.match(copiedText, /Sandy 2nd at 9:00 AM/);
+  assert.match(copiedText, /Sandy 2nd at 10:30 AM/);
+
+  // Month export for next year uses 2027 time for Sandy 2nd and fallback for Mingo Branch
+  state.currentTab = 'month';
+  state.currentSelection = `${nextYear}-01`;
+  await copyScheduleToClipboard(showToast);
+  assert.match(copiedText, /Sandy 2nd \(10:30 AM\)/);
+  assert.match(copiedText, /Mingo Branch \(10:15 AM\)/);
+});

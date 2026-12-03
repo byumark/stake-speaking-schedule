@@ -1,7 +1,7 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '2.3';
+export const APP_VERSION = '2.4';
 export const APP_UPDATED = 'Dec 2, 2026';
 
 export const MONTHS = [
@@ -21,7 +21,7 @@ export const ORG_DEFINITIONS = {
 export const VALID_TABS = ['highCouncil', 'companion', 'ward', 'month'];
 
 const STORAGE_KEY = 'stakeScheduleState_v1';
-const DATA_CACHE_KEY = 'stakeScheduleDataCache_v3';
+const DATA_CACHE_KEY = 'stakeScheduleDataCache_v4';
 
 // -------------------------------------------------------------
 // Shared Dynamic Store & UI State
@@ -223,7 +223,20 @@ export function saveCachedSheetData() {
 // -------------------------------------------------------------
 export function getWardInfo(wardName) {
   const found = state.wards.find(w => w.name.trim().toLowerCase() === (wardName || '').trim().toLowerCase());
-  return found || { name: wardName || 'Unknown Ward', building: '', address: '', time: '10:00 AM' };
+  return found || { name: wardName || 'Unknown Ward', building: '', address: '', time: '10:00 AM', timesByYear: {} };
+}
+
+export function getWardTime(wardOrName, periodOrKey = null) {
+  const ward = typeof wardOrName === 'string' ? getWardInfo(wardOrName) : (wardOrName || {});
+  const parsed = periodOrKey
+    ? (typeof periodOrKey === 'string' ? parsePeriod(periodOrKey) : periodOrKey)
+    : null;
+  const targetYear = parsed ? parsed.year : new Date().getFullYear();
+
+  if (ward.timesByYear && ward.timesByYear[targetYear]) {
+    return ward.timesByYear[targetYear];
+  }
+  return ward.time || '10:00 AM';
 }
 
 export function escapeHTML(str) {

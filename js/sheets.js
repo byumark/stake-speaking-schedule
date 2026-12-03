@@ -230,25 +230,60 @@ export async function syncGoogleSheetData({ manual = false, setStatusBadge, show
       console.warn('High Council roster warning:', hcRosterRes.reason);
     }
 
-    // 2. Parse Wards directory (single source of truth for times)
+    // 2. Parse Wards directory (supports both plain "Time" and year columns like "2026 Time", "2027 Time")
     if (wardsRes.status === 'fulfilled') {
-      const rows = parseCSV(wardsRes.value).slice(1);
-      const list = [];
-      rows.forEach((r, idx) => {
-        const name = r[1] || r[0];
-        if (name && name.trim()) {
+      const allRows = parseCSV(wardsRes.value);
+      if (allRows.length > 1) {
+        const header = allRows[0].map(h => h.trim());
+        const lowerHeader = header.map(h => h.toLowerCase());
+        const wardIdx = lowerHeader.findIndex(h => h === 'ward' || h === 'unit');
+        const buildingIdx = lowerHeader.findIndex(h => h.includes('building'));
+        const addressIdx = lowerHeader.findIndex(h => h.includes('address'));
+        const plainTimeIdx = lowerHeader.findIndex(h => h === 'time');
+
+        const yearTimeCols = [];
+        header.forEach((h, colIdx) => {
+          const m = h.match(/\b(20\d{2})\b/);
+          if (m) yearTimeCols.push({ year: parseInt(m[1], 10), colIdx });
+        });
+        yearTimeCols.sort((a, b) => a.year - b.year);
+
+        const curYear = new Date().getFullYear();
+        const list = [];
+        allRows.slice(1).forEach((r, idx) => {
+          const name = (wardIdx !== -1 ? r[wardIdx] : (r[1] || r[0]) || '').trim();
+          if (!name) return;
+
+          const timesByYear = {};
+          yearTimeCols.forEach(({ year, colIdx }) => {
+            const val = (r[colIdx] || '').trim();
+            if (val) timesByYear[year] = val;
+          });
+
+          const plainTime = plainTimeIdx !== -1
+            ? (r[plainTimeIdx] || '').trim()
+            : (yearTimeCols.length === 0 && r[4] ? r[4].trim() : '');
+
+          const populatedYears = Object.keys(timesByYear).map(Number).sort((a, b) => a - b);
+          const defaultTime =
+            timesByYear[curYear] ||
+            (populatedYears.length > 0 ? timesByYear[populatedYears[populatedYears.length - 1]] : '') ||
+            plainTime ||
+            '10:00 AM';
+
           list.push({
             id: idx + 1,
-            name: name.trim(),
-            building: r[2] ? r[2].trim() : '',
-            address: r[3] ? r[3].trim() : '',
-            time: r[4] ? r[4].trim() : '10:00 AM'
+            name,
+            building: (buildingIdx !== -1 ? r[buildingIdx] : r[2] || '').trim(),
+            address: (addressIdx !== -1 ? r[addressIdx] : r[3] || '').trim(),
+            time: defaultTime,
+            timesByYear
           });
+        });
+        if (list.length > 0) {
+          state.wards = list;
+          coreSuccessCount++;
         }
-      });
-      if (list.length > 0) {
-        state.wards = list;
-        coreSuccessCount++;
       }
     } else {
       console.warn('Wards directory warning:', wardsRes.reason);

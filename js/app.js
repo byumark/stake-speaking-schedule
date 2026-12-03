@@ -4,6 +4,7 @@ import {
   VALID_TABS,
   state,
   parsePeriod,
+  getWardTime,
   getCurrentPeriodKey,
   isPeriodCurrent,
   isPeriodPast,
@@ -61,8 +62,8 @@ function openGuidelinesModal() {
   const mingoTimeEl = document.getElementById('mingoTimeText');
   if (mingoTimeEl && state.wards.length > 0) {
     const mingo = state.wards.find(w => w.name.toLowerCase().includes('mingo'));
-    if (mingo && mingo.time) {
-      mingoTimeEl.textContent = mingo.time;
+    if (mingo) {
+      mingoTimeEl.textContent = getWardTime(mingo);
     }
   }
   const modal = document.getElementById('guidelinesModal');

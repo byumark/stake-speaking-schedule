@@ -2,6 +2,7 @@ import {
   ORG_DEFINITIONS,
   state,
   getWardInfo,
+  getWardTime,
   isPeriodPast,
   isPeriodCurrent,
   formatPeriodLabel,
@@ -273,10 +274,11 @@ function renderHighCouncilView(container) {
     renderedCount++;
 
     const wardInfo = matchedWard ? getWardInfo(matchedWard) : null;
+    const wardTime = wardInfo ? getWardTime(wardInfo, period) : '';
     if (!isOff && !isRelieved) {
       activeCount++;
       if (!isPast && !nextAssignment) {
-        nextAssignment = { label, wardName: wardInfo.name, time: wardInfo.time || '10:00 AM' };
+        nextAssignment = { label, wardName: wardInfo.name, time: wardTime };
       }
     }
 
@@ -330,7 +332,7 @@ function renderHighCouncilView(container) {
               <span class="text-base font-extrabold text-slate-900">${escapeHTML(label)}</span>
               ${renderCurrentBadge(isCurrent)}
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/70 shadow-sm">
-                ${wardInfo.time || '10:00 AM'}
+                ${escapeHTML(wardTime)}
               </span>
               ${statusBadge}
               ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200">PAST</span>' : ''}
@@ -408,10 +410,11 @@ function renderCompanionIndividualView(container) {
     renderedCount++;
 
     const wardInfo = matchedWard ? getWardInfo(matchedWard) : null;
+    const wardTime = wardInfo ? getWardTime(wardInfo, period) : '';
     if (!isOff && !isRelieved) {
       activeCount++;
       if (!isPast && !nextAssignment) {
-        nextAssignment = { label, wardName: wardInfo.name, time: wardInfo.time || '10:00 AM' };
+        nextAssignment = { label, wardName: wardInfo.name, time: wardTime };
       }
     }
 
@@ -465,7 +468,7 @@ function renderCompanionIndividualView(container) {
               <span class="text-base font-extrabold text-slate-900">${escapeHTML(label)}</span>
               ${renderCurrentBadge(isCurrent)}
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/70 shadow-sm">
-                ${wardInfo.time || '10:00 AM'}
+                ${escapeHTML(wardTime)}
               </span>
               ${statusBadge}
               ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200">PAST</span>' : ''}
@@ -557,7 +560,7 @@ function renderCompanionOrgView(container) {
             <div class="bg-slate-50/80 rounded-xl p-3 border ${a.isOverridden ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200/80'} space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">${escapeHTML(a.role)}</span>
-                <span class="text-xs font-bold bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full">${escapeHTML(a.wardInfo.time || '10:00 AM')}</span>
+                <span class="text-xs font-bold bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full">${escapeHTML(getWardTime(a.wardInfo, period))}</span>
               </div>
               ${a.isOverridden ? `
                 <div class="text-xs text-slate-400 line-through">${escapeHTML(a.origName)} (${escapeHTML(a.origRole)})</div>
@@ -614,6 +617,7 @@ function renderWardView(container) {
   const wardName = state.currentSelection;
   const wardInfo = getWardInfo(wardName);
   let renderedCount = 0;
+  const yearTimesShown = new Map();
   const fragment = document.createDocumentFragment();
 
   state.periods.forEach(period => {
@@ -623,6 +627,8 @@ function renderWardView(container) {
     renderedCount++;
 
     const label = formatPeriodLabel(period);
+    const wardTime = getWardTime(wardInfo, period);
+    yearTimesShown.set(period.year, wardTime);
     const eff = getEffectiveAssignment(wardName, period.key);
     const notesList = [
       eff.hcNote ? `High Council Change: ${eff.hcNote}` : '',
@@ -640,7 +646,7 @@ function renderWardView(container) {
             <span class="text-base font-extrabold text-slate-900">${escapeHTML(label)}</span>
             ${renderCurrentBadge(isCurrent)}
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/70 shadow-sm">
-              ${wardInfo.time || '10:00 AM'}
+              ${escapeHTML(wardTime)}
             </span>
             ${(eff.hcOverridden || eff.compOverridden || eff.generalNotes.length > 0) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Updated</span>' : ''}
             ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200">PAST</span>' : ''}
@@ -677,7 +683,11 @@ function renderWardView(container) {
     return;
   }
 
-  renderSummaryStrip(container, `${renderedCount} ${state.showPastMonths ? 'total' : 'upcoming'} month${renderedCount === 1 ? '' : 's'} for ${wardInfo.name}`, wardInfo.time ? `Sacrament Meeting: ${wardInfo.time}` : '');
+  const distinctTimes = new Set(yearTimesShown.values());
+  const timeSummary = distinctTimes.size > 1
+    ? Array.from(yearTimesShown.entries()).map(([yr, t]) => `${yr}: ${t}`).join(' · ')
+    : (wardInfo.time ? `Sacrament Meeting: ${Array.from(distinctTimes)[0] || wardInfo.time}` : '');
+  renderSummaryStrip(container, `${renderedCount} ${state.showPastMonths ? 'total' : 'upcoming'} month${renderedCount === 1 ? '' : 's'} for ${wardInfo.name}`, timeSummary);
   container.appendChild(fragment);
 }
 
@@ -726,7 +736,7 @@ function renderMonthView(container) {
         <div class="flex items-center gap-2 flex-wrap">
           ${renderEntityLink(w.name, 'ward', canNavigateToWard(w.name) ? w.name : '', 'font-extrabold text-base text-slate-900')}
           <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/70 shadow-sm">
-            ${w.time || '10:00 AM'}
+            ${escapeHTML(getWardTime(w, selectedKey))}
           </span>
           ${(eff.hcOverridden || eff.compOverridden || eff.generalNotes.length > 0) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Swapped / Updated</span>' : ''}
         </div>

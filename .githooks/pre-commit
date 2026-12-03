@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+
+echo "Running tests before commit..."
+node --test tests/*.test.mjs

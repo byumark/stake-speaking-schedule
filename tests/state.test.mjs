@@ -1,0 +1,278 @@
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  state,
+  MONTHS,
+  parsePeriod,
+  getCurrentPeriodKey,
+  isPeriodPast,
+  isPeriodCurrent,
+  hasMultipleYears,
+  formatPeriodLabel,
+  rebuildPeriods,
+  getWardInfo,
+  getWardTime,
+  escapeHTML,
+  getEffectiveAssignment,
+  saveCachedSheetData,
+  loadCachedSheetData,
+  loadSavedState
+} from '../js/state.js';
+
+function resetState() {
+  state.highCouncil = [];
+  state.wards = [];
+  state.companionRoles = {};
+  state.themes = {};
+  state.hcScheduleGrid = {};
+  state.compScheduleGrid = {};
+  state.overrides = [];
+  state.periods = [];
+  state.isDataLoaded = false;
+  state.currentTab = 'highCouncil';
+  state.currentSelection = '';
+  state.savedSelections = { highCouncil: '', companion: '', ward: '', month: '' };
+  state.showPastMonths = false;
+  state.showOffMonths = false;
+  state.isSyncing = false;
+  state.lastSyncError = false;
+}
+
+beforeEach(() => {
+  resetState();
+});
+
+test('parsePeriod handles canonical, month+year, abbreviated, embedded year, and invalid inputs', () => {
+  assert.deepEqual(parsePeriod('2026-01'), {
+    key: '2026-01',
+    year: 2026,
+    month: 'January',
+    monthIndex: 0
+  });
+  assert.deepEqual(parsePeriod('December', '2026'), {
+    key: '2026-12',
+    year: 2026,
+    month: 'December',
+    monthIndex: 11
+  });
+  assert.deepEqual(parsePeriod('Jan', 2027), {
+    key: '2027-01',
+    year: 2027,
+    month: 'January',
+    monthIndex: 0
+  });
+  assert.deepEqual(parsePeriod('February 2027'), {
+    key: '2027-02',
+    year: 2027,
+    month: 'February',
+    monthIndex: 1
+  });
+  assert.equal(parsePeriod(''), null);
+  assert.equal(parsePeriod('NotAMonth', 2026), null);
+  assert.equal(parsePeriod('2026-13'), null);
+  assert.equal(parsePeriod('2026-00'), null);
+});
+
+test('isPeriodPast and isPeriodCurrent compare accurately against today', () => {
+  const now = new Date();
+  const curKey = getCurrentPeriodKey();
+  const pastYearKey = `${now.getFullYear() - 1}-06`;
+  const futureYearKey = `${now.getFullYear() + 1}-06`;
+
+  assert.equal(isPeriodCurrent(curKey), true);
+  assert.equal(isPeriodPast(curKey), false);
+
+  assert.equal(isPeriodPast(pastYearKey), true);
+  assert.equal(isPeriodCurrent(pastYearKey), false);
+
+  assert.equal(isPeriodPast(futureYearKey), false);
+  assert.equal(isPeriodCurrent(futureYearKey), false);
+});
+
+test('rebuildPeriods sorts cross-year periods, skips blanks, and ignores static month-name grid keys', () => {
+  state.themes = {
+    '2027-01': { theme: 'Faith in Christ', talks: [] },
+    '2026-12': { theme: 'Birth of the Savior', talks: [] },
+    '2027-02': { theme: '   ', talks: [] }, // empty theme & no talks -> ignored
+    '2027-03': { theme: '', talks: [{ speaker: 'Elder X', title: 'Hope', url: '' }] }
+  };
+  state.overrides = [
+    { periodKey: '2026-11', year: 2026, month: 'November', ward: 'Sandy 2nd', roleType: 'HC', replacement: 'Alice', note: '' }
+  ];
+  // Static 12-month keys should NOT add bogus periods
+  state.hcScheduleGrid = {
+    'Sandy 2nd': { January: 'Bob', February: 'Carol', '2027-04': 'Dave' }
+  };
+
+  rebuildPeriods();
+
+  assert.deepEqual(
+    state.periods.map(p => p.key),
+    ['2026-11', '2026-12', '2027-01', '2027-03', '2027-04']
+  );
+  assert.equal(hasMultipleYears(), true);
+  assert.equal(formatPeriodLabel('2026-12'), 'December 2026');
+  assert.equal(formatPeriodLabel('2027-01'), 'January 2027');
+});
+
+test('rebuildPeriods falls back to 12 months of current year when no year-specific data exists', () => {
+  rebuildPeriods();
+  assert.equal(state.periods.length, 12);
+  assert.equal(state.periods[0].month, MONTHS[0]);
+  assert.equal(state.periods[11].month, MONTHS[11]);
+  assert.equal(hasMultipleYears(), false);
+  assert.equal(formatPeriodLabel(state.periods[0]), 'January');
+  assert.equal(formatPeriodLabel(state.periods[0], { forceYear: true }), `January ${new Date().getFullYear()}`);
+});
+
+test('getWardTime resolves per-year meeting times and falls back cleanly', () => {
+  state.wards = [
+    {
+      id: 1,
+      name: 'Sandy 2nd',
+      building: 'Stake Center',
+      address: '123 Main St',
+      time: '9:00 AM',
+      timesByYear: { 2026: '9:00 AM', 2027: '10:30 AM' }
+    },
+    {
+      id: 2,
+      name: 'Mingo Branch',
+      building: 'Mingo Chapel',
+      address: '456 Oak Ave',
+      time: '10:15 AM',
+      timesByYear: { 2026: '10:15 AM' }
+    }
+  ];
+
+  assert.equal(getWardTime('Sandy 2nd', '2026-12'), '9:00 AM');
+  assert.equal(getWardTime('Sandy 2nd', '2027-01'), '10:30 AM');
+  assert.equal(getWardTime('sandy 2nd', parsePeriod('2027-06')), '10:30 AM');
+
+  // Blank 2027 time falls back to ward.time
+  assert.equal(getWardTime('Mingo Branch', '2027-01'), '10:15 AM');
+
+  // Unknown ward falls back to 10:00 AM
+  assert.equal(getWardTime('Unknown Ward', '2026-12'), '10:00 AM');
+  assert.equal(getWardInfo('Unknown Ward').time, '10:00 AM');
+});
+
+test('getEffectiveAssignment pairs 12-month template across years and isolates overrides by year', () => {
+  state.companionRoles = {
+    'RS Pres': 'Jane Doe',
+    'YW Pres': 'Mary Smith'
+  };
+  state.hcScheduleGrid = {
+    'Sandy 2nd': {
+      January: 'Brother Alpha',
+      February: 'Brother Beta',
+      '2027-02': 'Brother Explicit'
+    }
+  };
+  state.compScheduleGrid = {
+    'Sandy 2nd': {
+      January: 'RS Pres',
+      February: 'YW Pres'
+    }
+  };
+  state.overrides = [
+    {
+      periodKey: '2026-01',
+      year: 2026,
+      month: 'January',
+      ward: 'sandy 2nd',
+      roleType: 'High Council',
+      replacement: 'Brother Sub',
+      note: 'Out of town'
+    },
+    {
+      periodKey: '2026-01',
+      year: 2026,
+      month: 'January',
+      ward: 'Sandy 2nd',
+      roleType: 'Companion',
+      replacement: 'YW Pres',
+      note: 'Swapped'
+    },
+    {
+      periodKey: '2026-01',
+      year: 2026,
+      month: 'January',
+      ward: 'Sandy 2nd',
+      roleType: 'General',
+      replacement: '',
+      note: 'Ward Conference moved'
+    }
+  ];
+
+  // 2026-01 gets overrides
+  const jan2026 = getEffectiveAssignment('Sandy 2nd', '2026-01');
+  assert.equal(jan2026.origHC, 'Brother Alpha');
+  assert.equal(jan2026.hc, 'Brother Sub');
+  assert.equal(jan2026.hcOverridden, true);
+  assert.equal(jan2026.hcNote, 'Out of town');
+  assert.equal(jan2026.origCompRole, 'RS Pres');
+  assert.equal(jan2026.origCompName, 'Jane Doe');
+  assert.equal(jan2026.compRole, 'YW Pres');
+  assert.equal(jan2026.compName, 'Mary Smith');
+  assert.equal(jan2026.compOverridden, true);
+  assert.equal(jan2026.compNote, 'Swapped');
+  assert.deepEqual(jan2026.generalNotes, ['Ward Conference moved']);
+
+  // 2027-01 uses the exact same 12-month template WITHOUT 2026 overrides bleeding over
+  const jan2027 = getEffectiveAssignment('Sandy 2nd', '2027-01');
+  assert.equal(jan2027.hc, 'Brother Alpha');
+  assert.equal(jan2027.hcOverridden, false);
+  assert.equal(jan2027.compRole, 'RS Pres');
+  assert.equal(jan2027.compName, 'Jane Doe');
+  assert.equal(jan2027.compOverridden, false);
+  assert.deepEqual(jan2027.generalNotes, []);
+
+  // Explicit YYYY-MM grid cell takes precedence over static month template
+  const feb2027 = getEffectiveAssignment('Sandy 2nd', '2027-02');
+  assert.equal(feb2027.hc, 'Brother Explicit');
+});
+
+test('escapeHTML sanitizes all special HTML characters', () => {
+  assert.equal(
+    escapeHTML(`<script>alert("x" & 'y')</script>`),
+    '&lt;script&gt;alert(&quot;x&quot; &amp; &#39;y&#39;)&lt;/script&gt;'
+  );
+  assert.equal(escapeHTML(''), '');
+  assert.equal(escapeHTML(null), '');
+});
+
+test('cache persistence and loadSavedState work with localStorage and URL params', () => {
+  const store = new Map();
+  const prevStorage = globalThis.localStorage;
+  const prevWindow = globalThis.window;
+
+  globalThis.localStorage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v))
+  };
+  globalThis.window = {
+    location: { search: '?tab=ward&select=Sandy%202nd' }
+  };
+
+  try {
+    state.wards = [{ id: 1, name: 'Sandy 2nd', time: '9:00 AM', timesByYear: { 2026: '9:00 AM', 2027: '10:30 AM' } }];
+    state.themes = { '2026-12': { theme: 'Christmas', talks: [] } };
+    saveCachedSheetData();
+
+    resetState();
+    const loaded = loadCachedSheetData();
+    assert.equal(loaded, true);
+    assert.equal(state.wards.length, 1);
+    assert.equal(getWardTime('Sandy 2nd', '2027-01'), '10:30 AM');
+    assert.deepEqual(state.periods.map(p => p.key), ['2026-12']);
+
+    loadSavedState();
+    assert.equal(state.currentTab, 'ward');
+    assert.equal(state.currentSelection, 'Sandy 2nd');
+  } finally {
+    globalThis.localStorage = prevStorage;
+    globalThis.window = prevWindow;
+  }
+});
