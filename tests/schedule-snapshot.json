@@ -792,31 +792,5 @@
         }
       ]
     }
-  },
-  "overrides": [
-    {
-      "periodKey": "2026-12",
-      "ward": "Hidden Creek",
-      "roleType": "Companion",
-      "replacement": "Stake Clerk",
-      "note": "Preserved original Dec 2026 assignment",
-      "hideSwap": true
-    },
-    {
-      "periodKey": "2026-12",
-      "ward": "Pioneer",
-      "roleType": "Companion",
-      "replacement": "Primary Sec",
-      "note": "Preserved original Dec 2026 assignment",
-      "hideSwap": true
-    },
-    {
-      "periodKey": "2026-12",
-      "ward": "Riverbend",
-      "roleType": "Companion",
-      "replacement": "Primary 2nd",
-      "note": "Preserved original Dec 2026 assignment",
-      "hideSwap": true
-    }
-  ]
+  }
 }

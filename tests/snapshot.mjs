@@ -78,29 +78,15 @@ export function buildScheduleSnapshot(stateObj) {
       };
     });
 
-  const overrides = [...(stateObj.overrides || [])]
-    .map(ov => ({
-      periodKey: ov.periodKey || '',
-      ward: ov.ward || '',
-      roleType: ov.roleType || '',
-      replacement: ov.replacement || '',
-      note: ov.note || '',
-      hideSwap: Boolean(ov.hideSwap)
-    }))
-    .sort((a, b) =>
-      `${a.periodKey}|${a.ward}|${a.roleType}|${a.replacement}`.localeCompare(
-        `${b.periodKey}|${b.ward}|${b.roleType}|${b.replacement}`
-      )
-    );
-
+  // Routine swaps on Overrides are validated for integrity (ward typos,
+  // double-bookings) by validateScheduleData() rather than snapshot drift.
   return {
     wards,
     highCouncil,
     companionSpeakers,
     hcScheduleGrid: sortGrid(stateObj.hcScheduleGrid),
     compScheduleGrid: sortGrid(stateObj.compScheduleGrid),
-    themes,
-    overrides
+    themes
   };
 }
 
@@ -193,17 +179,6 @@ export function diffSnapshots(expected, actual) {
         diffs.push(`Talks changed for ${periodKey} (${(et.talks || []).length} -> ${(at.talks || []).length} talks)`);
       }
     }
-  }
-
-  // 6. Overrides
-  const fmtOv = ov => `${ov.periodKey} | ${ov.ward} | ${ov.roleType} -> ${ov.replacement}${ov.hideSwap ? ' [silent]' : ''}${ov.note ? ` (${ov.note})` : ''}`;
-  const expOvs = new Set((expected.overrides || []).map(fmtOv));
-  const actOvs = new Set((actual.overrides || []).map(fmtOv));
-  for (const s of [...expOvs].sort()) {
-    if (!actOvs.has(s)) diffs.push(`Override removed: ${s}`);
-  }
-  for (const s of [...actOvs].sort()) {
-    if (!expOvs.has(s)) diffs.push(`Override added: ${s}`);
   }
 
   return diffs;

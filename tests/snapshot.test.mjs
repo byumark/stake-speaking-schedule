@@ -34,7 +34,19 @@ test('buildScheduleSnapshot creates deterministic output and diffSnapshots detec
   // Months sorted canonically (January before February)
   assert.deepEqual(Object.keys(snap1.hcScheduleGrid['Sandy 2nd']), ['January', 'February']);
 
-  // Mutate snapshot to verify drift detection across every section
+  // Routine override changes do NOT trigger snapshot drift (validated by validateScheduleData instead)
+  const withExtraOverride = structuredClone(baseState);
+  withExtraOverride.overrides.push({
+    periodKey: '2027-01',
+    ward: 'Sandy 2nd',
+    roleType: 'Companion',
+    replacement: 'YW Pres',
+    note: 'Out of town',
+    hideSwap: false
+  });
+  assert.deepEqual(diffSnapshots(snap1, buildScheduleSnapshot(withExtraOverride)), []);
+
+  // Mutate snapshot to verify drift detection across every structural section
   const mutated = structuredClone(snap1);
   mutated.wards[0].timesByYear['2027'] = '10:30 AM';
   mutated.highCouncil.push('Brother Gamma');
@@ -42,7 +54,6 @@ test('buildScheduleSnapshot creates deterministic output and diffSnapshots detec
   mutated.hcScheduleGrid['Sandy 2nd'].January = 'Brother Gamma';
   mutated.compScheduleGrid['Sandy 2nd'].January = 'YW Pres';
   mutated.themes['2027-01'].theme = 'Updated Theme';
-  mutated.overrides.pop();
 
   const diffs = diffSnapshots(snap1, mutated);
   assert.ok(diffs.some(d => d.includes('Ward "Sandy 2nd" 2027 Time')));
@@ -51,5 +62,4 @@ test('buildScheduleSnapshot creates deterministic output and diffSnapshots detec
   assert.ok(diffs.some(d => d.includes('HC Schedule · January · Sandy 2nd')));
   assert.ok(diffs.some(d => d.includes('Companion Schedule · January · Sandy 2nd')));
   assert.ok(diffs.some(d => d.includes('Theme 2027-01')));
-  assert.ok(diffs.some(d => d.includes('Override removed')));
 });
