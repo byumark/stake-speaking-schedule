@@ -134,8 +134,8 @@ function renderThemeDrawer(periodKey, { defaultOpen = false, isHeroDark = false 
   if (talks.length > 0) {
     return `
       <div class="pt-3 mt-3.5 border-t ${borderClass}">
-        <details class="talks-drawer group" ${defaultOpen ? 'open' : ''}>
-          <summary class="cursor-pointer flex items-center justify-between gap-3 select-none">
+        <details class="talks-drawer" ${defaultOpen ? 'open' : ''}>
+          <summary class="group cursor-pointer flex items-center justify-between gap-3 select-none">
             ${themeHeading}
             <span class="inline-flex items-center gap-1 text-xs font-medium ${toggleColor} shrink-0 transition-colors">
               <span>${talks.length} ${talks.length === 1 ? 'talk' : 'talks'}</span>
@@ -653,8 +653,8 @@ function renderWardView(container) {
     card.className = getMonthCardClass(isPast, isCurrent);
 
     card.innerHTML = `
-      <div class="space-y-3">
-        <div class="space-y-0.5">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3.5">
+        <div class="space-y-0.5 min-w-0">
           <div class="flex items-baseline flex-wrap gap-x-2 gap-y-1">
             <span class="text-base font-extrabold ${primaryText}">${escapeHTML(label)}</span>
             <span class="${dotColor} text-xs">·</span>
@@ -665,16 +665,16 @@ function renderWardView(container) {
           ${renderBuildingLink(wardInfo, isHero)}
         </div>
 
-        <div class="grid grid-cols-2 items-start gap-4 text-left sm:flex sm:items-start sm:gap-8">
-          <div>
+        <div class="grid grid-cols-2 items-start gap-4 text-left sm:flex sm:items-start sm:gap-8 sm:text-right shrink-0">
+          <div class="sm:min-w-[125px]">
             <span class="text-[10px] font-bold uppercase tracking-wider ${eyebrowText} block">HIGH COUNCIL</span>
             ${eff.hcOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
-            ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', `font-bold ${primaryText} text-sm`, isHero) : `<span class="font-bold ${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-300'} text-sm block">None</span>`}
+            ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', `font-bold ${primaryText} text-sm sm:text-right`, isHero) : `<span class="font-bold ${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-300'} text-sm block">None</span>`}
           </div>
-          <div>
+          <div class="sm:min-w-[140px]">
             <span class="text-[10px] font-bold uppercase tracking-wider ${eyebrowText} block">COMPANION</span>
             ${eff.compOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
-            ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', `font-bold ${primaryText} text-sm`, isHero) : `<span class="font-bold ${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-300'} text-sm block">None</span>`}
+            ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', `font-bold ${primaryText} text-sm sm:text-right`, isHero) : `<span class="font-bold ${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-300'} text-sm block">None</span>`}
             ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs ${secondaryText} font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
           </div>
         </div>

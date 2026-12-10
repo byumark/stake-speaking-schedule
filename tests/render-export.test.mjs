@@ -174,6 +174,8 @@ test('renderCards renders Ward view with multi-year ward times, escaped HTML, an
   assert.match(html, /href="https:\/\/maps\.google\.com\/\?q=123%20Main%20St"[^>]*>Stake Center<\/a>/);
   // Companion position sits below companion's name, not inline with COMPANION header
   assert.match(html, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div[^>]*>RS Pres<\/div>/);
+  // Keep Tailwind `group` on <summary>, not <details>, so hovering the drawer doesn't underline all talk links
+  assert.doesNotMatch(html, /<details[^>]*\bgroup\b/);
 });
 
 test('renderCards renders High Council, Companion Individual, Companion Org, and Month views cleanly', () => {
