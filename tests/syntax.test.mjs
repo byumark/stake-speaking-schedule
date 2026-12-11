@@ -27,12 +27,14 @@ test('index.html and speaking/index.html maintain clean paths, no inline JS, and
   const speakingHtml = readFileSync(path.join(rootDir, 'speaking/index.html'), 'utf8');
 
   assert.match(homeHtml, /href="speaking\/"/, 'Homepage should link to speaking/');
+  assert.match(homeHtml, /<meta name="robots" content="noindex, nofollow"/i, 'Homepage should opt out of search indexing');
   assert.match(homeHtml, /src="js\/theme\.js/, 'Homepage should load js/theme.js');
   assert.match(homeHtml, /id="themeToggleBtn"/, 'Homepage should include theme toggle button');
   assert.doesNotMatch(homeHtml, /mailto:/i, 'Homepage must not expose personal emails');
   assert.doesNotMatch(homeHtml, /\son(click|change|submit)=/i, 'Homepage must not use inline JS handlers');
 
   assert.match(speakingHtml, /href="\.\.\/"/, 'Speaking page should link back to stake homepage');
+  assert.match(speakingHtml, /<meta name="robots" content="noindex, nofollow"/i, 'Speaking page should opt out of search indexing');
   assert.match(speakingHtml, /href="\.\.\/styles\.css/, 'Speaking page should load ../styles.css');
   assert.match(speakingHtml, /src="\.\.\/js\/theme\.js/, 'Speaking page should load ../js/theme.js');
   assert.match(speakingHtml, /id="themeToggleBtn"/, 'Speaking page should include theme toggle button');
