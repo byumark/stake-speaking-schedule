@@ -3,6 +3,7 @@ import {
   getOrgDefinitions,
   getWardInfo,
   getWardTime,
+  parseTimeToMinutes,
   isPeriodPast,
   formatPeriodLabel,
   getEffectiveAssignment,
@@ -51,30 +52,36 @@ export async function copyScheduleToClipboard(showToast) {
       if (isPast && !state.showPastMonths) return;
       const label = formatPeriodLabel(period);
 
-      let assignedWard = null;
-      let effective = null;
+      const matches = [];
       Object.keys(state.hcScheduleGrid).forEach(wName => {
         const eff = getEffectiveAssignment(wName, period.key);
-        if (eff.hc === hc) {
-          assignedWard = wName;
-          effective = eff;
+        if (eff.hc.toLowerCase() === hc.toLowerCase()) {
+          matches.push({ wardName: wName, effective: eff });
         }
       });
 
-      if (!assignedWard) {
+      if (matches.length === 0) {
         if (state.showOffMonths) lines.push(`${label}: Off Month ${isPast ? '[Past]' : ''}`);
         return;
       }
 
-      const ward = getWardInfo(assignedWard);
-      const wardTime = getWardTime(ward, period);
-      const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
+      matches.sort((a, b) => {
+        const ma = parseTimeToMinutes(getWardTime(getWardInfo(a.wardName), period)) ?? Infinity;
+        const mb = parseTimeToMinutes(getWardTime(getWardInfo(b.wardName), period)) ?? Infinity;
+        return ma - mb || a.wardName.localeCompare(b.wardName);
+      });
 
-      lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${wardTime})${effective.hcOverridden ? ` [Sub for ${effective.origHC}]` : ''}`);
-      lines.push(`  Building: ${ward.building} (${ward.address})`);
-      lines.push(`  Speaking With: ${effective.compName || 'None'}${effective.compRole && effective.compRole !== effective.compName ? ` [${effective.compRole}]` : ''}`);
-      if (theme) lines.push(`  Theme: "${theme}"`);
-      lines.push('');
+      const theme = state.themes[period.key] ? state.themes[period.key].theme : '';
+      matches.forEach(({ wardName: assignedWard, effective }) => {
+        const ward = getWardInfo(assignedWard);
+        const wardTime = getWardTime(ward, period);
+
+        lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${wardTime})${effective.hcOverridden ? ` [Sub for ${effective.origHC}]` : ''}`);
+        lines.push(`  Building: ${ward.building} (${ward.address})`);
+        lines.push(`  Speaking With: ${effective.compName || 'None'}${effective.compRole && effective.compRole !== effective.compName ? ` [${effective.compRole}]` : ''}`);
+        if (theme) lines.push(`  Theme: "${theme}"`);
+        lines.push('');
+      });
     });
   } else if (state.currentTab === 'companion') {
     if (state.currentSelection.startsWith('ORG_')) {
@@ -111,28 +118,34 @@ export async function copyScheduleToClipboard(showToast) {
         if (isPast && !state.showPastMonths) return;
         const label = formatPeriodLabel(period);
 
-        let assignedWard = null;
-        let effective = null;
+        const matches = [];
         Object.keys(state.compScheduleGrid).forEach(wName => {
           const eff = getEffectiveAssignment(wName, period.key);
-          if (eff.compRole === role) {
-            assignedWard = wName;
-            effective = eff;
+          if (eff.compRole.toLowerCase() === role.toLowerCase()) {
+            matches.push({ wardName: wName, effective: eff });
           }
         });
 
-        if (!assignedWard) {
+        if (matches.length === 0) {
           if (state.showOffMonths) lines.push(`${label}: Off Month ${isPast ? '[Past]' : ''}`);
           return;
         }
 
-        const ward = getWardInfo(assignedWard);
-        const wardTime = getWardTime(ward, period);
+        matches.sort((a, b) => {
+          const ma = parseTimeToMinutes(getWardTime(getWardInfo(a.wardName), period)) ?? Infinity;
+          const mb = parseTimeToMinutes(getWardTime(getWardInfo(b.wardName), period)) ?? Infinity;
+          return ma - mb || a.wardName.localeCompare(b.wardName);
+        });
 
-        lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${wardTime})${effective.compOverridden ? ` [Sub for ${effective.origCompName}]` : ''}`);
-        lines.push(`  Building: ${ward.building} (${ward.address})`);
-        lines.push(`  Speaking With: ${effective.hc || 'None'} (High Council)`);
-        lines.push('');
+        matches.forEach(({ wardName: assignedWard, effective }) => {
+          const ward = getWardInfo(assignedWard);
+          const wardTime = getWardTime(ward, period);
+
+          lines.push(`${label}${isPast ? ' [Past]' : ''}: ${ward.name} (${wardTime})${effective.compOverridden ? ` [Sub for ${effective.origCompName}]` : ''}`);
+          lines.push(`  Building: ${ward.building} (${ward.address})`);
+          lines.push(`  Speaking With: ${effective.hc || 'None'} (High Council)`);
+          lines.push('');
+        });
       });
     }
   } else if (state.currentTab === 'ward') {

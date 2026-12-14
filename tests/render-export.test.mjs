@@ -283,4 +283,27 @@ test('copyScheduleToClipboard outputs accurate per-year ward times and overrides
   state.currentSelection = 'RS Pres';
   renderCards();
   assert.doesNotMatch(feedEl.toHTML(), /Covered by Mary Smith/);
+
+  // Same-month override double-duty renders and exports BOTH wards in chronological meeting-time order
+  state.wards[0].timesByYear[nextYear] = '12:00 PM';
+  state.wards[1].timesByYear[nextYear] = '9:00 AM';
+  state.overrides = [
+    {
+      periodKey: `${nextYear}-01`,
+      year: nextYear,
+      month: 'January',
+      ward: 'Mingo Branch',
+      roleType: 'High Council',
+      replacement: 'Brother Alpha',
+      note: 'Switch',
+      hideSwap: false
+    }
+  ];
+  state.currentTab = 'highCouncil';
+  state.currentSelection = 'Brother Alpha';
+  renderCards();
+  const hcHtml = feedEl.toHTML();
+  assert.match(hcHtml, /Mingo Branch[\s\S]*?9:00 AM[\s\S]*?Sandy 2nd[\s\S]*?12:00 PM/);
+  await copyScheduleToClipboard(showToast);
+  assert.match(copiedText, /Mingo Branch \(9:00 AM\) \[Sub for Brother Beta\][\s\S]*Sandy 2nd \(12:00 PM\)/);
 });

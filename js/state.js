@@ -1,8 +1,8 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '3.0.2';
-export const APP_UPDATED = 'Dec 9, 2026';
+export const APP_VERSION = '3.0.3';
+export const APP_UPDATED = 'Dec 14, 2026';
 
 export const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -297,6 +297,22 @@ export function getWardTime(wardOrName, periodOrKey = null) {
   return ward.time || '10:00 AM';
 }
 
+export function parseTimeToMinutes(timeStr) {
+  if (!timeStr) return null;
+  const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return null;
+  let hours = parseInt(match[1], 10);
+  const mins = parseInt(match[2], 10);
+  const meridiem = match[3].toUpperCase();
+  if (hours < 1 || hours > 12 || mins < 0 || mins > 59) return null;
+  if (meridiem === 'AM') {
+    if (hours === 12) hours = 0;
+  } else if (hours !== 12) {
+    hours += 12;
+  }
+  return hours * 60 + mins;
+}
+
 export function escapeHTML(str) {
   if (!str) return '';
   return String(str)
@@ -391,11 +407,13 @@ export function getEffectiveAssignment(wardName, periodKey) {
 
   let hc = origHC;
   let hcOverridden = false;
+  let hcFromOverride = false;
   let hcNote = '';
 
   let compRole = origCompRole;
   let compName = origCompName;
   let compOverridden = false;
+  let compFromOverride = false;
   let compNote = '';
 
   const generalNotes = [];
@@ -407,6 +425,7 @@ export function getEffectiveAssignment(wardName, periodKey) {
       if (type.includes('high council') || type === 'hc') {
         if (ov.replacement) {
           hc = ov.replacement;
+          hcFromOverride = true;
           if (isSilent) {
             origHC = hc;
             hcOverridden = false;
@@ -419,6 +438,7 @@ export function getEffectiveAssignment(wardName, periodKey) {
         if (ov.replacement) {
           compRole = ov.replacement;
           compName = state.companionRoles[ov.replacement] || ov.replacement;
+          compFromOverride = true;
           if (isSilent) {
             origCompRole = compRole;
             origCompName = compName;
@@ -439,12 +459,14 @@ export function getEffectiveAssignment(wardName, periodKey) {
     origHC,
     hc,
     hcOverridden,
+    hcFromOverride,
     hcNote,
     origCompRole,
     origCompName,
     compRole,
     compName,
     compOverridden,
+    compFromOverride,
     compNote,
     generalNotes
   };
@@ -495,7 +517,23 @@ export function validateScheduleData() {
     });
   }
 
-  // 4. No High Councilor or Companion double-booked in the same upcoming period
+  // 4. No High Councilor or Companion double-booked in the same upcoming period.
+  //    Base-template double-bookings are always flagged; intentional override
+  //    double-duty is allowed as long as meeting times do not overlap (< 60 min apart).
+  const hasDoubleBookConflict = (assignments) => {
+    for (let i = 0; i < assignments.length; i++) {
+      for (let j = i + 1; j < assignments.length; j++) {
+        const a = assignments[i];
+        const b = assignments[j];
+        if (!a.fromOverride && !b.fromOverride) return true;
+        if (a.minutes !== null && b.minutes !== null && Math.abs(a.minutes - b.minutes) < 60) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
   state.periods.forEach(period => {
     if (isPeriodPast(period)) return;
     const hcBySpeaker = new Map();
@@ -503,27 +541,29 @@ export function validateScheduleData() {
 
     state.wards.forEach(w => {
       const eff = getEffectiveAssignment(w.name, period.key);
+      const time = getWardTime(w, period);
+      const minutes = parseTimeToMinutes(time);
       if (eff.hc) {
         const key = eff.hc.toLowerCase();
-        if (!hcBySpeaker.has(key)) hcBySpeaker.set(key, { name: eff.hc, wards: [] });
-        hcBySpeaker.get(key).wards.push(w.name);
+        if (!hcBySpeaker.has(key)) hcBySpeaker.set(key, { name: eff.hc, assignments: [] });
+        hcBySpeaker.get(key).assignments.push({ ward: w.name, time, minutes, fromOverride: eff.hcFromOverride });
       }
       if (eff.compRole) {
         const key = eff.compRole.toLowerCase();
-        if (!compByRole.has(key)) compByRole.set(key, { role: eff.compRole, wards: [] });
-        compByRole.get(key).wards.push(w.name);
+        if (!compByRole.has(key)) compByRole.set(key, { role: eff.compRole, assignments: [] });
+        compByRole.get(key).assignments.push({ ward: w.name, time, minutes, fromOverride: eff.compFromOverride });
       }
     });
 
     const label = formatPeriodLabel(period, { forceYear: true });
-    hcBySpeaker.forEach(({ name, wards }) => {
-      if (wards.length > 1) {
-        warnings.push(`Double-booked High Councilor: ${name} in ${label} (${wards.join(', ')})`);
+    hcBySpeaker.forEach(({ name, assignments }) => {
+      if (assignments.length > 1 && hasDoubleBookConflict(assignments)) {
+        warnings.push(`Double-booked High Councilor: ${name} in ${label} (${assignments.map(a => a.ward).join(', ')})`);
       }
     });
-    compByRole.forEach(({ role, wards }) => {
-      if (wards.length > 1) {
-        warnings.push(`Double-booked Companion: ${role} in ${label} (${wards.join(', ')})`);
+    compByRole.forEach(({ role, assignments }) => {
+      if (assignments.length > 1 && hasDoubleBookConflict(assignments)) {
+        warnings.push(`Double-booked Companion: ${role} in ${label} (${assignments.map(a => a.ward).join(', ')})`);
       }
     });
   });

@@ -3,6 +3,7 @@ import {
   getOrgDefinitions,
   getWardInfo,
   getWardTime,
+  parseTimeToMinutes,
   isPeriodPast,
   isPeriodCurrent,
   formatPeriodLabel,
@@ -247,41 +248,22 @@ function renderHighCouncilView(container) {
 
     const label = formatPeriodLabel(period);
 
-    let matchedWard = null;
-    let effective = null;
-    let isRelieved = false;
+    const matches = [];
 
     Object.keys(state.hcScheduleGrid).forEach(wName => {
       const eff = getEffectiveAssignment(wName, period.key);
       if (eff.hc.toLowerCase() === speakerName.toLowerCase()) {
-        matchedWard = wName;
-        effective = eff;
-        isRelieved = false;
-      } else if (!matchedWard && eff.origHC.toLowerCase() === speakerName.toLowerCase()) {
-        matchedWard = wName;
-        effective = eff;
-        isRelieved = true;
+        matches.push({ wardName: wName, effective: eff, isRelieved: false });
+      } else if (eff.origHC.toLowerCase() === speakerName.toLowerCase()) {
+        matches.push({ wardName: wName, effective: eff, isRelieved: true });
       }
     });
 
-    const isOff = !matchedWard;
-    if (isOff && !state.showOffMonths) return;
-    renderedCount++;
-
-    const wardInfo = matchedWard ? getWardInfo(matchedWard) : null;
-    const wardTime = wardInfo ? getWardTime(wardInfo, period) : '';
-    if (!isOff && !isRelieved) {
-      activeCount++;
-      if (!isPast && !nextAssignment) {
-        nextAssignment = { label, wardName: wardInfo.name, time: wardTime };
-      }
-    }
-
-    const isHero = isCurrent && !isOff && !isRelieved;
-    const card = document.createElement('div');
-    card.className = getMonthCardClass(isPast, isCurrent, isRelieved, isOff);
-
-    if (isOff) {
+    if (matches.length === 0) {
+      if (!state.showOffMonths) return;
+      renderedCount++;
+      const card = document.createElement('div');
+      card.className = getMonthCardClass(isPast, isCurrent, false, true);
       card.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center flex-wrap gap-2.5">
@@ -290,7 +272,32 @@ function renderHighCouncilView(container) {
           </div>
           ${isPast ? '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">PAST</span>' : ''}
         </div>`;
-    } else {
+      fragment.appendChild(card);
+      return;
+    }
+
+    matches.sort((a, b) => {
+      if (a.isRelieved !== b.isRelieved) return a.isRelieved ? 1 : -1;
+      const ma = parseTimeToMinutes(getWardTime(getWardInfo(a.wardName), period)) ?? Infinity;
+      const mb = parseTimeToMinutes(getWardTime(getWardInfo(b.wardName), period)) ?? Infinity;
+      return ma - mb || a.wardName.localeCompare(b.wardName);
+    });
+
+    matches.forEach(({ wardName: matchedWard, effective, isRelieved }) => {
+      renderedCount++;
+      const wardInfo = getWardInfo(matchedWard);
+      const wardTime = getWardTime(wardInfo, period);
+      if (!isRelieved) {
+        activeCount++;
+        if (!isPast && !nextAssignment) {
+          nextAssignment = { label, wardName: wardInfo.name, time: wardTime };
+        }
+      }
+
+      const isHero = isCurrent && !isRelieved;
+      const card = document.createElement('div');
+      card.className = getMonthCardClass(isPast, isCurrent, isRelieved, false);
+
       const compNavRole = canNavigateToCompanionRole(effective.compRole) ? effective.compRole : '';
       const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
       const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
@@ -351,9 +358,9 @@ function renderHighCouncilView(container) {
 
         ${renderThemeDrawer(period.key, { defaultOpen: isCurrent, isHeroDark: isHero })}
       `;
-    }
 
-    fragment.appendChild(card);
+      fragment.appendChild(card);
+    });
   });
 
   if (renderedCount === 0) {
@@ -382,9 +389,7 @@ function renderCompanionIndividualView(container) {
 
     const label = formatPeriodLabel(period);
 
-    let matchedWard = null;
-    let effective = null;
-    let isRelieved = false;
+    const matches = [];
 
     Object.keys(state.compScheduleGrid).forEach(wName => {
       const eff = getEffectiveAssignment(wName, period.key);
@@ -393,34 +398,17 @@ function renderCompanionIndividualView(container) {
       const matchesOrig = eff.origCompRole.toLowerCase() === roleKey.toLowerCase();
 
       if (matchesActive) {
-        matchedWard = wName;
-        effective = eff;
-        isRelieved = false;
-      } else if (!matchedWard && matchesOrig) {
-        matchedWard = wName;
-        effective = eff;
-        isRelieved = true;
+        matches.push({ wardName: wName, effective: eff, isRelieved: false });
+      } else if (matchesOrig) {
+        matches.push({ wardName: wName, effective: eff, isRelieved: true });
       }
     });
 
-    const isOff = !matchedWard;
-    if (isOff && !state.showOffMonths) return;
-    renderedCount++;
-
-    const wardInfo = matchedWard ? getWardInfo(matchedWard) : null;
-    const wardTime = wardInfo ? getWardTime(wardInfo, period) : '';
-    if (!isOff && !isRelieved) {
-      activeCount++;
-      if (!isPast && !nextAssignment) {
-        nextAssignment = { label, wardName: wardInfo.name, time: wardTime };
-      }
-    }
-
-    const isHero = isCurrent && !isOff && !isRelieved;
-    const card = document.createElement('div');
-    card.className = getMonthCardClass(isPast, isCurrent, isRelieved, isOff);
-
-    if (isOff) {
+    if (matches.length === 0) {
+      if (!state.showOffMonths) return;
+      renderedCount++;
+      const card = document.createElement('div');
+      card.className = getMonthCardClass(isPast, isCurrent, false, true);
       card.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center flex-wrap gap-2.5">
@@ -429,7 +417,32 @@ function renderCompanionIndividualView(container) {
           </div>
           ${isPast ? '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">PAST</span>' : ''}
         </div>`;
-    } else {
+      fragment.appendChild(card);
+      return;
+    }
+
+    matches.sort((a, b) => {
+      if (a.isRelieved !== b.isRelieved) return a.isRelieved ? 1 : -1;
+      const ma = parseTimeToMinutes(getWardTime(getWardInfo(a.wardName), period)) ?? Infinity;
+      const mb = parseTimeToMinutes(getWardTime(getWardInfo(b.wardName), period)) ?? Infinity;
+      return ma - mb || a.wardName.localeCompare(b.wardName);
+    });
+
+    matches.forEach(({ wardName: matchedWard, effective, isRelieved }) => {
+      renderedCount++;
+      const wardInfo = getWardInfo(matchedWard);
+      const wardTime = getWardTime(wardInfo, period);
+      if (!isRelieved) {
+        activeCount++;
+        if (!isPast && !nextAssignment) {
+          nextAssignment = { label, wardName: wardInfo.name, time: wardTime };
+        }
+      }
+
+      const isHero = isCurrent && !isRelieved;
+      const card = document.createElement('div');
+      card.className = getMonthCardClass(isPast, isCurrent, isRelieved, false);
+
       const hcNav = canNavigateToHighCouncil(effective.hc) ? effective.hc : '';
       const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
       const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
@@ -488,9 +501,9 @@ function renderCompanionIndividualView(container) {
           </div>
         </div>
       `;
-    }
 
-    fragment.appendChild(card);
+      fragment.appendChild(card);
+    });
   });
 
   if (renderedCount === 0) {

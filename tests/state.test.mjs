@@ -19,6 +19,7 @@ import {
   getOrgDefinitions,
   getWardInfo,
   getWardTime,
+  parseTimeToMinutes,
   escapeHTML,
   getEffectiveAssignment,
   saveCachedSheetData,
@@ -386,6 +387,40 @@ test('validateScheduleData passes on clean data and catches missing wards, typos
   const repeatPairWarnings = validateScheduleData();
   assert.ok(repeatPairWarnings.some(w => w.includes('Repeat High Council + Companion pairing') && w.includes('Brother Alpha') && w.includes('RS Pres')));
   assert.ok(repeatPairWarnings.some(w => w.includes('Repeat High Council + Companion pairing') && w.includes('Brother Beta') && w.includes('YW Pres')));
+
+  // parseTimeToMinutes & override double-duty rules
+  assert.equal(parseTimeToMinutes('9:00 AM'), 540);
+  assert.equal(parseTimeToMinutes('10:15 AM'), 615);
+  assert.equal(parseTimeToMinutes('12:00 PM'), 720);
+  assert.equal(parseTimeToMinutes('1:30 PM'), 810);
+  assert.equal(parseTimeToMinutes('Time TBD'), null);
+
+  state.wards = [
+    { id: 1, name: 'Fairoaks', building: 'East Building', time: '9:00 AM', timesByYear: { [futureYear]: '9:00 AM' } },
+    { id: 2, name: 'Riverbend', building: 'Stake Center', time: '12:00 PM', timesByYear: { [futureYear]: '12:00 PM' } },
+    { id: 3, name: 'Mingo Branch', building: 'Mingo Building', time: '10:15 AM', timesByYear: { [futureYear]: '10:15 AM' } },
+    { id: 4, name: 'Sandy 2nd', building: 'East Building', time: '10:30 AM', timesByYear: { [futureYear]: '10:30 AM' } }
+  ];
+  state.hcScheduleGrid = {
+    Fairoaks: { January: 'Brother Alpha' },
+    Riverbend: { January: 'Brother Beta' },
+    'Mingo Branch': { January: 'Brother Gamma' },
+    'Sandy 2nd': { January: 'Brother Delta' }
+  };
+  state.compScheduleGrid = {};
+
+  // Non-overlapping override double-duty (9:00 AM + 12:00 PM = 180 min apart) is allowed
+  state.overrides = [
+    { periodKey: `${futureYear}-01`, year: futureYear, month: 'January', ward: 'Fairoaks', roleType: 'High Council', replacement: 'Brother Beta', note: 'Switch', hideSwap: false }
+  ];
+  assert.deepEqual(validateScheduleData(), []);
+
+  // Overlapping override double-duty (10:15 AM + 10:30 AM = 15 min apart) IS flagged
+  state.overrides = [
+    { periodKey: `${futureYear}-01`, year: futureYear, month: 'January', ward: 'Mingo Branch', roleType: 'High Council', replacement: 'Brother Delta', note: 'Conflict', hideSwap: false }
+  ];
+  const overlapWarnings = validateScheduleData();
+  assert.ok(overlapWarnings.some(w => w.includes('Double-booked High Councilor: Brother Delta')));
 });
 
 test('cache persistence and loadSavedState work with localStorage and URL params', () => {
