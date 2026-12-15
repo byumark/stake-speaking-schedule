@@ -321,12 +321,12 @@ function renderHighCouncilView(container) {
       const companionCol = effective.compOverridden
         ? `
           <div class="text-right space-y-0.5">
-            <div class="text-xs ${mutedText} line-through">${escapeHTML(effective.origCompName || effective.origCompRole || 'None')}</div>
             <div class="flex items-center justify-end gap-1.5">
               <span class="text-[10px] font-bold ${subBadgeClass} px-1.5 py-0.5 rounded">Sub</span>
               ${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, `font-semibold ${primaryText} text-sm text-right`, isHero)}
             </div>
             <div class="text-xs ${secondaryText}">Companion${effective.compRole && effective.compRole !== effective.compName ? ` <span class="${dotColor}">·</span> ${escapeHTML(effective.compRole)}` : ''}</div>
+            <div class="text-xs ${mutedText} line-through">${escapeHTML(effective.origCompName || effective.origCompRole || 'None')}</div>
           </div>`
         : (effective.compRole ? `
           <div class="text-right space-y-0.5">
@@ -520,12 +520,12 @@ function renderCompanionIndividualView(container) {
       const hcCol = effective.hcOverridden
         ? `
           <div class="text-right space-y-0.5">
-            <div class="text-xs ${mutedText} line-through">${escapeHTML(effective.origHC || 'Unassigned')}</div>
             <div class="flex items-center justify-end gap-1.5">
               <span class="text-[10px] font-bold ${subBadgeClass} px-1.5 py-0.5 rounded">Sub</span>
               ${renderEntityLink(effective.hc, 'highCouncil', hcNav, `font-semibold ${primaryText} text-sm text-right`, isHero)}
             </div>
             <div class="text-xs ${secondaryText}">High Council</div>
+            <div class="text-xs ${mutedText} line-through">${escapeHTML(effective.origHC || 'Unassigned')}</div>
           </div>`
         : (effective.hc ? `
           <div class="text-right space-y-0.5">
@@ -700,11 +700,11 @@ function renderCompanionOrgView(container) {
                 ${renderTimeText(getWardTime(a.wardInfo, period), { sizeClass: 'text-xs font-semibold', isHeroDark: isHero })}
               </div>
               ${a.isOverridden ? `
-                <div class="text-xs text-slate-400 dark:text-slate-500 line-through">${escapeHTML(a.origName)} (${escapeHTML(a.origRole)})</div>
                 <div class="font-bold text-sm ${nameClass} flex items-center gap-1.5">
                   ${renderEntityLink(a.name, 'companion', canNavigateToCompanionRole(a.role) ? a.role : '', `font-bold text-sm ${nameClass}`, isHero)}
                   <span class="text-[10px] font-bold ${swapPillClass} px-1.5 py-0.5 rounded">Swapped</span>
                 </div>
+                <div class="text-xs text-slate-400 dark:text-slate-500 line-through">${escapeHTML(a.origName)} (${escapeHTML(a.origRole)})</div>
               ` : `
                 <div>${renderEntityLink(a.name, 'companion', canNavigateToCompanionRole(a.role) ? a.role : '', `font-bold text-sm ${nameClass}`, isHero)}</div>
               `}
@@ -792,14 +792,14 @@ function renderWardView(container) {
         <div class="grid grid-cols-2 items-start gap-4 text-left sm:flex sm:items-start sm:gap-8 sm:text-right shrink-0">
           <div class="sm:min-w-[125px]">
             <span class="text-[10px] font-bold uppercase tracking-wider ${eyebrowText} block">HIGH COUNCIL</span>
-            ${eff.hcOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
             ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', `font-bold ${primaryText} text-sm sm:text-right`, isHero) : `<span class="font-bold ${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-300'} text-sm block">None</span>`}
+            ${eff.hcOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
           </div>
           <div class="sm:min-w-[140px]">
             <span class="text-[10px] font-bold uppercase tracking-wider ${eyebrowText} block">COMPANION</span>
-            ${eff.compOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
             ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', `font-bold ${primaryText} text-sm sm:text-right`, isHero) : `<span class="font-bold ${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-300'} text-sm block">None</span>`}
             ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs ${secondaryText} font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
+            ${eff.compOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
           </div>
         </div>
       </div>
@@ -852,7 +852,13 @@ function renderMonthView(container) {
   const unitsGrid = document.createElement('div');
   unitsGrid.className = 'space-y-3';
 
-  state.wards.forEach(w => {
+  const sortedWards = [...state.wards].sort((a, b) => {
+    const ma = parseTimeToMinutes(getWardTime(a, selectedKey)) ?? Infinity;
+    const mb = parseTimeToMinutes(getWardTime(b, selectedKey)) ?? Infinity;
+    return ma - mb || a.name.localeCompare(b.name);
+  });
+
+  sortedWards.forEach(w => {
     const eff = getEffectiveAssignment(w.name, selectedKey);
 
     const item = document.createElement('div');
@@ -863,7 +869,7 @@ function renderMonthView(container) {
           ${renderEntityLink(w.name, 'ward', canNavigateToWard(w.name) ? w.name : '', 'font-extrabold text-base text-slate-900 dark:text-white')}
           <span class="text-slate-300 dark:text-slate-600 text-xs">·</span>
           ${renderTimeText(getWardTime(w, selectedKey), { sizeClass: 'text-sm font-semibold' })}
-          ${(eff.hcOverridden || eff.compOverridden) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30">Swapped / Updated</span>' : ''}
+          ${(eff.hcOverridden || eff.compOverridden) ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30">Updated</span>' : ''}
         </div>
         ${renderBuildingLink(w)}
       </div>
@@ -871,14 +877,14 @@ function renderMonthView(container) {
       <div class="grid grid-cols-2 items-start gap-4 sm:flex sm:items-start sm:gap-6 sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-white/10">
         <div class="sm:min-w-[125px]">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">HIGH COUNCIL</span>
-          ${eff.hcOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
           ${eff.hc ? renderEntityLink(eff.hc, 'highCouncil', canNavigateToHighCouncil(eff.hc) ? eff.hc : '', 'font-bold text-slate-900 dark:text-white text-sm') : '<span class="font-bold text-slate-400 dark:text-slate-300 text-sm block">Unassigned</span>'}
+          ${eff.hcOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origHC || 'None')}</span>` : ''}
         </div>
         <div class="sm:min-w-[140px]">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">COMPANION</span>
-          ${eff.compOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
           ${eff.compName ? renderEntityLink(eff.compName, 'companion', canNavigateToCompanionRole(eff.compRole) ? eff.compRole : '', 'font-bold text-slate-900 dark:text-white text-sm') : '<span class="font-bold text-slate-400 dark:text-slate-300 text-sm block">None</span>'}
           ${eff.compRole && eff.compRole !== eff.compName ? `<div class="text-xs text-slate-500 dark:text-slate-400 font-medium">${escapeHTML(eff.compRole)}</div>` : ''}
+          ${eff.compOverridden ? `<span class="text-xs text-slate-400 dark:text-slate-500 line-through block">${escapeHTML(eff.origCompName || 'None')}</span>` : ''}
         </div>
       </div>
     `;

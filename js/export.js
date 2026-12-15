@@ -175,7 +175,12 @@ export async function copyScheduleToClipboard(showToast) {
     lines.push(`Stake Speaking Itinerary: ${label} ${isPast ? '[Past Month]' : ''} (Generated ${timestamp})`);
     if (theme) lines.push(`Monthly Theme: "${theme}"`);
     lines.push('----------------------------------------');
-    state.wards.forEach(w => {
+    const sortedWards = [...state.wards].sort((a, b) => {
+      const ma = parseTimeToMinutes(getWardTime(a, key)) ?? Infinity;
+      const mb = parseTimeToMinutes(getWardTime(b, key)) ?? Infinity;
+      return ma - mb || a.name.localeCompare(b.name);
+    });
+    sortedWards.forEach(w => {
       const eff = getEffectiveAssignment(w.name, key);
       lines.push(`${w.name} (${getWardTime(w, key)}) [${w.building}]:`);
       lines.push(`  High Council: ${eff.hc || 'None'}${eff.hcOverridden ? ` (Sub for ${eff.origHC})` : ''} | Companion: ${eff.compName || 'None'}${eff.compOverridden ? ` (Sub for ${eff.origCompName})` : ''}`);

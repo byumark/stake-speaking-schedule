@@ -186,7 +186,7 @@ test('renderCards renders High Council, Companion Individual, Companion Org, and
     { tab: 'companion', selection: 'RS Pres', expect: [/Covered by Mary Smith/, /10:30 AM/], forbid: [/Test Talk/, /New Year Theme/, /talks-drawer/, /Swapped for travel/] },
     { tab: 'companion', selection: 'ORG_RS', expect: [/Swapped/, /Mary Smith/, /Jane Doe/], forbid: [/Test Talk/, /New Year Theme/, /talks-drawer/, /Swapped for travel/] },
     { tab: 'month', selection: `${nextYear}-01`, expect: [/New Year Theme/, /10:30 AM/, /Time TBD/, /COMPANION<\/span>[\s\S]*?Jane Doe<\/button>\s*<div[^>]*>RS Pres<\/div>/], forbid: [/Swapped for travel/] },
-    { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, /Swapped \/ Updated/], forbid: [/Swapped for travel/] }
+    { tab: 'month', selection: `${yearNow}-12`, expect: [/9:00 AM/, />Updated</], forbid: [/Swapped for travel/] }
   ];
 
   for (const c of cases) {
@@ -326,4 +326,12 @@ test('copyScheduleToClipboard outputs accurate per-year ward times and overrides
   renderCards();
   const orgHcSwapHtml = feedEl.toHTML();
   assert.match(orgHcSwapHtml, />Sub<[\s\S]*?Brother Alpha[\s\S]*?line-through[^>]*>Brother Beta</);
+
+  // Month view and export sort wards chronologically by start time for the selected year
+  state.currentTab = 'month';
+  state.currentSelection = `${nextYear}-01`;
+  renderCards();
+  assert.match(feedEl.toHTML(), /Mingo Branch[\s\S]*?9:00 AM[\s\S]*?Sandy 2nd[\s\S]*?12:00 PM/);
+  await copyScheduleToClipboard(showToast);
+  assert.match(copiedText, /Mingo Branch \(9:00 AM\)[\s\S]*Sandy 2nd \(12:00 PM\)/);
 });
