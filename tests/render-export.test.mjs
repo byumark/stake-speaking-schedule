@@ -284,7 +284,8 @@ test('copyScheduleToClipboard outputs accurate per-year ward times and overrides
   renderCards();
   assert.doesNotMatch(feedEl.toHTML(), /Covered by Mary Smith/);
 
-  // Same-month override double-duty renders and exports BOTH wards in chronological meeting-time order
+  // Same-month override double-duty groups BOTH wards into ONE month card (side-by-side on desktop)
+  // in chronological meeting-time order, with a single theme drawer and "Covering for ..." badge
   state.wards[0].timesByYear[nextYear] = '12:00 PM';
   state.wards[1].timesByYear[nextYear] = '9:00 AM';
   state.overrides = [
@@ -303,7 +304,26 @@ test('copyScheduleToClipboard outputs accurate per-year ward times and overrides
   state.currentSelection = 'Brother Alpha';
   renderCards();
   const hcHtml = feedEl.toHTML();
+  assert.match(hcHtml, /2 wards/);
+  assert.match(hcHtml, /md:grid-cols-2/);
+  assert.match(hcHtml, /Covering for Brother Beta/);
   assert.match(hcHtml, /Mingo Branch[\s\S]*?9:00 AM[\s\S]*?Sandy 2nd[\s\S]*?12:00 PM/);
+  assert.equal((hcHtml.match(/New Year Theme/g) || []).length, 1, 'Grouped multi-ward month should show one shared theme');
   await copyScheduleToClipboard(showToast);
   assert.match(copiedText, /Mingo Branch \(9:00 AM\) \[Sub for Brother Beta\][\s\S]*Sandy 2nd \(12:00 PM\)/);
+
+  // Relieved High Council card ("Covered by ...") omits theme drawer since speaker is off
+  state.currentTab = 'highCouncil';
+  state.currentSelection = 'Brother Beta';
+  renderCards();
+  const relievedHtml = feedEl.toHTML();
+  assert.match(relievedHtml, /Covered by Brother Alpha/);
+  assert.doesNotMatch(relievedHtml, /New Year Theme/);
+
+  // Companion Organization view shows Sub badge + struck-through original HC on High Council swaps
+  state.currentTab = 'companion';
+  state.currentSelection = 'ORG_MISSIONARY_PREP';
+  renderCards();
+  const orgHcSwapHtml = feedEl.toHTML();
+  assert.match(orgHcSwapHtml, />Sub<[\s\S]*?Brother Alpha[\s\S]*?line-through[^>]*>Brother Beta</);
 });

@@ -107,7 +107,7 @@ function getMonthCardClass(isPast, isCurrent, isRelieved = false, isOff = false)
   if (isCurrent && !isRelieved && !isOff) {
     return 'bg-gradient-to-br from-[#0b1430] via-[#13224a] to-[#1c2e61] dark:from-indigo-950 dark:via-[#111a36] dark:to-indigo-900 text-white rounded-2xl p-5 shadow-xl shadow-[#0b1430]/20 dark:shadow-indigo-950/60 border border-[#c89b3c]/45 dark:border-indigo-400/45 ring-1 ring-[#e5c171]/20 dark:ring-indigo-400/25 transition-all';
   }
-  if (isRelieved) return 'rounded-2xl p-5 shadow-sm border transition-all bg-[#faf7f0] border-[#e5dcc9] dark:bg-[#0b1124]/70 dark:border-slate-800';
+  if (isRelieved) return 'rounded-2xl p-5 shadow-sm border transition-all opacity-75 bg-[#faf7f0] border-[#e5dcc9] dark:bg-[#0b1124]/70 dark:border-slate-800';
   if (isCurrent) return 'bg-[#fffdf9] rounded-2xl p-5 shadow-sm shadow-[#101d3e]/5 border border-[#c89b3c]/55 dark:bg-[#0e152b]/90 dark:shadow-lg dark:shadow-slate-950/50 dark:border-indigo-400/35 transition-all';
   return 'bg-[#fffdf9] rounded-2xl p-5 shadow-sm shadow-[#101d3e]/5 border border-[#e5dcc9] hover:border-[#c89b3c]/60 dark:bg-[#0e152b]/90 dark:shadow-lg dark:shadow-slate-950/50 dark:border-indigo-300/15 dark:hover:border-indigo-400/35 transition-all';
 }
@@ -283,29 +283,37 @@ function renderHighCouncilView(container) {
       return ma - mb || a.wardName.localeCompare(b.wardName);
     });
 
-    matches.forEach(({ wardName: matchedWard, effective, isRelieved }) => {
-      renderedCount++;
-      const wardInfo = getWardInfo(matchedWard);
-      const wardTime = getWardTime(wardInfo, period);
+    const activeMatches = matches.filter(m => !m.isRelieved);
+    const allRelieved = activeMatches.length === 0;
+    const isHero = isCurrent && !allRelieved;
+
+    renderedCount++;
+    matches.forEach(({ wardName: matchedWard, isRelieved }) => {
       if (!isRelieved) {
+        const wardInfo = getWardInfo(matchedWard);
+        const wardTime = getWardTime(wardInfo, period);
         activeCount++;
         if (!isPast && !nextAssignment) {
           nextAssignment = { label, wardName: wardInfo.name, time: wardTime };
         }
       }
+    });
 
-      const isHero = isCurrent && !isRelieved;
-      const card = document.createElement('div');
-      card.className = getMonthCardClass(isPast, isCurrent, isRelieved, false);
+    const card = document.createElement('div');
+    card.className = getMonthCardClass(isPast, isCurrent, allRelieved, false);
 
+    const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
+    const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
+    const mutedText = isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500';
+    const dotColor = isHero ? 'text-white/30' : 'text-slate-300 dark:text-slate-600';
+    const subBadgeClass = isHero
+      ? 'text-amber-100 bg-amber-400/20 border border-amber-300/35'
+      : 'text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-400/30';
+
+    const renderHcWardParts = ({ wardName: matchedWard, effective, isRelieved }) => {
+      const wardInfo = getWardInfo(matchedWard);
+      const wardTime = getWardTime(wardInfo, period);
       const compNavRole = canNavigateToCompanionRole(effective.compRole) ? effective.compRole : '';
-      const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
-      const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
-      const mutedText = isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500';
-      const dotColor = isHero ? 'text-white/30' : 'text-slate-300 dark:text-slate-600';
-      const subBadgeClass = isHero
-        ? 'text-amber-100 bg-amber-400/20 border border-amber-300/35'
-        : 'text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-400/30';
 
       const companionCol = effective.compOverridden
         ? `
@@ -329,9 +337,30 @@ function renderHighCouncilView(container) {
       const statusBadge = isRelieved
         ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covered by ${escapeHTML(effective.hc)}</span>`
         : (effective.hcOverridden
-          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Sub / Swapped (Orig: <span class="line-through">${escapeHTML(effective.origHC || 'Unassigned')}</span>)</span>`
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covering for ${escapeHTML(effective.origHC || 'Unassigned')}</span>`
           : '');
 
+      const wardRowHtml = `
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-0.5 min-w-0">
+            <div class="flex items-baseline flex-wrap gap-x-1.5">
+              ${renderEntityLink(wardInfo.name, 'ward', canNavigateToWard(wardInfo.name) ? wardInfo.name : '', `font-semibold ${primaryText} text-sm`, isHero)}
+              <span class="${dotColor} text-xs">·</span>
+              ${renderTimeText(wardTime, { isHeroDark: isHero })}
+            </div>
+            ${renderBuildingLink(wardInfo, isHero)}
+          </div>
+
+          <div class="shrink-0">
+            ${companionCol}
+          </div>
+        </div>`;
+
+      return { statusBadge, wardRowHtml, isHighlighted: isRelieved || effective.hcOverridden };
+    };
+
+    if (matches.length === 1) {
+      const { statusBadge, wardRowHtml } = renderHcWardParts(matches[0]);
       card.innerHTML = `
         <div class="space-y-3">
           <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1">
@@ -339,28 +368,50 @@ function renderHighCouncilView(container) {
             ${statusBadge}
             ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
           </div>
+          ${wardRowHtml}
+        </div>
 
-          <div class="flex items-start justify-between gap-4">
-            <div class="space-y-0.5 min-w-0">
-              <div class="flex items-baseline flex-wrap gap-x-1.5">
-                ${renderEntityLink(wardInfo.name, 'ward', canNavigateToWard(wardInfo.name) ? wardInfo.name : '', `font-semibold ${primaryText} text-sm`, isHero)}
-                <span class="${dotColor} text-xs">·</span>
-                ${renderTimeText(wardTime, { isHeroDark: isHero })}
-              </div>
-              ${renderBuildingLink(wardInfo, isHero)}
-            </div>
+        ${allRelieved ? '' : renderThemeDrawer(period.key, { defaultOpen: isCurrent, isHeroDark: isHero })}
+      `;
+    } else {
+      const subCardNormal = isHero
+        ? 'border-white/15 bg-white/10'
+        : 'border-[#e5dcc9] bg-[#faf6ee]/70 dark:border-white/10 dark:bg-slate-950/50';
+      const subCardHighlighted = isHero
+        ? 'border-amber-300/40 bg-amber-400/15'
+        : 'border-amber-300/80 bg-amber-50/50 dark:border-amber-400/35 dark:bg-amber-500/10';
+      const countPillClass = isHero
+        ? 'text-[#f0c975] dark:text-sky-300'
+        : 'text-[#8a6d32] dark:text-sky-300';
 
-            <div class="shrink-0">
-              ${companionCol}
+      const subCardsHtml = matches.map(m => {
+        const { statusBadge, wardRowHtml, isHighlighted } = renderHcWardParts(m);
+        return `
+          <div class="rounded-xl p-3.5 border ${isHighlighted ? subCardHighlighted : subCardNormal} flex flex-col justify-between gap-2.5">
+            ${wardRowHtml}
+            ${statusBadge ? `<div>${statusBadge}</div>` : ''}
+          </div>`;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1">
+              <span class="text-base font-extrabold ${primaryText}">${escapeHTML(label)}</span>
+              ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
             </div>
+            ${activeMatches.length > 1 ? `<span class="text-xs font-semibold ${countPillClass}">${activeMatches.length} wards</span>` : ''}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${subCardsHtml}
           </div>
         </div>
 
         ${renderThemeDrawer(period.key, { defaultOpen: isCurrent, isHeroDark: isHero })}
       `;
+    }
 
-      fragment.appendChild(card);
-    });
+    fragment.appendChild(card);
   });
 
   if (renderedCount === 0) {
@@ -428,29 +479,37 @@ function renderCompanionIndividualView(container) {
       return ma - mb || a.wardName.localeCompare(b.wardName);
     });
 
-    matches.forEach(({ wardName: matchedWard, effective, isRelieved }) => {
-      renderedCount++;
-      const wardInfo = getWardInfo(matchedWard);
-      const wardTime = getWardTime(wardInfo, period);
+    const activeMatches = matches.filter(m => !m.isRelieved);
+    const allRelieved = activeMatches.length === 0;
+    const isHero = isCurrent && !allRelieved;
+
+    renderedCount++;
+    matches.forEach(({ wardName: matchedWard, isRelieved }) => {
       if (!isRelieved) {
+        const wardInfo = getWardInfo(matchedWard);
+        const wardTime = getWardTime(wardInfo, period);
         activeCount++;
         if (!isPast && !nextAssignment) {
           nextAssignment = { label, wardName: wardInfo.name, time: wardTime };
         }
       }
+    });
 
-      const isHero = isCurrent && !isRelieved;
-      const card = document.createElement('div');
-      card.className = getMonthCardClass(isPast, isCurrent, isRelieved, false);
+    const card = document.createElement('div');
+    card.className = getMonthCardClass(isPast, isCurrent, allRelieved, false);
 
+    const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
+    const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
+    const mutedText = isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500';
+    const dotColor = isHero ? 'text-white/30' : 'text-slate-300 dark:text-slate-600';
+    const subBadgeClass = isHero
+      ? 'text-amber-100 bg-amber-400/20 border border-amber-300/35'
+      : 'text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-400/30';
+
+    const renderCompWardParts = ({ wardName: matchedWard, effective, isRelieved }) => {
+      const wardInfo = getWardInfo(matchedWard);
+      const wardTime = getWardTime(wardInfo, period);
       const hcNav = canNavigateToHighCouncil(effective.hc) ? effective.hc : '';
-      const primaryText = isHero ? 'text-white' : 'text-slate-900 dark:text-white';
-      const secondaryText = isHero ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400';
-      const mutedText = isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500';
-      const dotColor = isHero ? 'text-white/30' : 'text-slate-300 dark:text-slate-600';
-      const subBadgeClass = isHero
-        ? 'text-amber-100 bg-amber-400/20 border border-amber-300/35'
-        : 'text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-400/30';
 
       const hcCol = effective.hcOverridden
         ? `
@@ -474,9 +533,30 @@ function renderCompanionIndividualView(container) {
       const statusBadge = isRelieved
         ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covered by ${escapeHTML(effective.compName)}</span>`
         : (effective.compOverridden
-          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Sub / Swapped (Orig: <span class="line-through">${escapeHTML(effective.origCompName || effective.origCompRole)}</span>)</span>`
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covering for ${escapeHTML(effective.origCompName || effective.origCompRole)}</span>`
           : '');
 
+      const wardRowHtml = `
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-0.5 min-w-0">
+            <div class="flex items-baseline flex-wrap gap-x-1.5">
+              ${renderEntityLink(wardInfo.name, 'ward', canNavigateToWard(wardInfo.name) ? wardInfo.name : '', `font-semibold ${primaryText} text-sm`, isHero)}
+              <span class="${dotColor} text-xs">·</span>
+              ${renderTimeText(wardTime, { isHeroDark: isHero })}
+            </div>
+            ${renderBuildingLink(wardInfo, isHero)}
+          </div>
+
+          <div class="shrink-0">
+            ${hcCol}
+          </div>
+        </div>`;
+
+      return { statusBadge, wardRowHtml, isHighlighted: isRelieved || effective.compOverridden };
+    };
+
+    if (matches.length === 1) {
+      const { statusBadge, wardRowHtml } = renderCompWardParts(matches[0]);
       card.innerHTML = `
         <div class="space-y-3">
           <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1">
@@ -484,26 +564,46 @@ function renderCompanionIndividualView(container) {
             ${statusBadge}
             ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
           </div>
+          ${wardRowHtml}
+        </div>
+      `;
+    } else {
+      const subCardNormal = isHero
+        ? 'border-white/15 bg-white/10'
+        : 'border-[#e5dcc9] bg-[#faf6ee]/70 dark:border-white/10 dark:bg-slate-950/50';
+      const subCardHighlighted = isHero
+        ? 'border-amber-300/40 bg-amber-400/15'
+        : 'border-amber-300/80 bg-amber-50/50 dark:border-amber-400/35 dark:bg-amber-500/10';
+      const countPillClass = isHero
+        ? 'text-[#f0c975] dark:text-sky-300'
+        : 'text-[#8a6d32] dark:text-sky-300';
 
-          <div class="flex items-start justify-between gap-4">
-            <div class="space-y-0.5 min-w-0">
-              <div class="flex items-baseline flex-wrap gap-x-1.5">
-                ${renderEntityLink(wardInfo.name, 'ward', canNavigateToWard(wardInfo.name) ? wardInfo.name : '', `font-semibold ${primaryText} text-sm`, isHero)}
-                <span class="${dotColor} text-xs">·</span>
-                ${renderTimeText(wardTime, { isHeroDark: isHero })}
-              </div>
-              ${renderBuildingLink(wardInfo, isHero)}
-            </div>
+      const subCardsHtml = matches.map(m => {
+        const { statusBadge, wardRowHtml, isHighlighted } = renderCompWardParts(m);
+        return `
+          <div class="rounded-xl p-3.5 border ${isHighlighted ? subCardHighlighted : subCardNormal} flex flex-col justify-between gap-2.5">
+            ${wardRowHtml}
+            ${statusBadge ? `<div>${statusBadge}</div>` : ''}
+          </div>`;
+      }).join('');
 
-            <div class="shrink-0">
-              ${hcCol}
+      card.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1">
+              <span class="text-base font-extrabold ${primaryText}">${escapeHTML(label)}</span>
+              ${isPast ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">PAST</span>' : ''}
             </div>
+            ${activeMatches.length > 1 ? `<span class="text-xs font-semibold ${countPillClass}">${activeMatches.length} wards</span>` : ''}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${subCardsHtml}
           </div>
         </div>
       `;
+    }
 
-      fragment.appendChild(card);
-    });
+    fragment.appendChild(card);
   });
 
   if (renderedCount === 0) {
@@ -549,7 +649,9 @@ function renderCompanionOrgView(container) {
           isRelievedFromOrg: isOrigInOrg && !isNewInOrg,
           note: eff.compNote,
           wardInfo,
-          hcSpeaker: eff.hc
+          hcSpeaker: eff.hc,
+          hcOverridden: eff.hcOverridden,
+          origHC: eff.origHC
         });
       }
     });
@@ -604,8 +706,11 @@ function renderCompanionOrgView(container) {
                 ${renderEntityLink(a.wardInfo.name, 'ward', canNavigateToWard(a.wardInfo.name) ? a.wardInfo.name : '', `font-medium ${wardClass}`, isHero)}
                 ${renderBuildingLink(a.wardInfo, isHero)}
               </div>
-              <div class="text-xs ${metaClass} pt-1">
-                With ${a.hcSpeaker ? renderEntityLink(a.hcSpeaker, 'highCouncil', canNavigateToHighCouncil(a.hcSpeaker) ? a.hcSpeaker : '', `font-medium ${hcNameClass}`, isHero) : `<span class="${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500'}">Unassigned</span>`}
+              <div class="text-xs ${metaClass} pt-1 flex flex-wrap items-center gap-1.5">
+                <span>With</span>
+                ${a.hcOverridden ? `<span class="text-[10px] font-bold ${swapPillClass} px-1.5 py-0.5 rounded">Sub</span>` : ''}
+                ${a.hcSpeaker ? renderEntityLink(a.hcSpeaker, 'highCouncil', canNavigateToHighCouncil(a.hcSpeaker) ? a.hcSpeaker : '', `font-medium ${hcNameClass}`, isHero) : `<span class="${isHero ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500'}">Unassigned</span>`}
+                ${a.hcOverridden && a.origHC ? `<span class="text-[11px] text-slate-400 dark:text-slate-500 line-through">${escapeHTML(a.origHC)}</span>` : ''}
               </div>
             </div>
           `).join('')}
