@@ -309,6 +309,9 @@ function renderHighCouncilView(container) {
     const subBadgeClass = isHero
       ? 'text-amber-100 bg-amber-400/20 border border-amber-300/35'
       : 'text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-400/30';
+    const coveredBadgeClass = isHero
+      ? 'text-slate-200 bg-white/10 border border-white/20'
+      : 'text-slate-600 bg-slate-100 border border-slate-200/90 dark:text-slate-300 dark:bg-slate-800/90 dark:border-slate-700';
 
     const renderHcWardParts = ({ wardName: matchedWard, effective, isRelieved }) => {
       const wardInfo = getWardInfo(matchedWard);
@@ -335,7 +338,7 @@ function renderHighCouncilView(container) {
         `);
 
       const statusBadge = isRelieved
-        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covered by ${escapeHTML(effective.hc)}</span>`
+        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${coveredBadgeClass}">Covered by ${escapeHTML(effective.hc)}</span>`
         : (effective.hcOverridden
           ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covering for ${escapeHTML(effective.origHC || 'Unassigned')}</span>`
           : '');
@@ -356,7 +359,7 @@ function renderHighCouncilView(container) {
           </div>
         </div>`;
 
-      return { statusBadge, wardRowHtml, isHighlighted: isRelieved || effective.hcOverridden };
+      return { statusBadge, wardRowHtml, isHighlighted: effective.hcOverridden && !isRelieved };
     };
 
     if (matches.length === 1) {
@@ -505,6 +508,9 @@ function renderCompanionIndividualView(container) {
     const subBadgeClass = isHero
       ? 'text-amber-100 bg-amber-400/20 border border-amber-300/35'
       : 'text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-400/30';
+    const coveredBadgeClass = isHero
+      ? 'text-slate-200 bg-white/10 border border-white/20'
+      : 'text-slate-600 bg-slate-100 border border-slate-200/90 dark:text-slate-300 dark:bg-slate-800/90 dark:border-slate-700';
 
     const renderCompWardParts = ({ wardName: matchedWard, effective, isRelieved }) => {
       const wardInfo = getWardInfo(matchedWard);
@@ -531,7 +537,7 @@ function renderCompanionIndividualView(container) {
         `);
 
       const statusBadge = isRelieved
-        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covered by ${escapeHTML(effective.compName)}</span>`
+        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${coveredBadgeClass}">Covered by ${escapeHTML(effective.compName)}</span>`
         : (effective.compOverridden
           ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${subBadgeClass}">Covering for ${escapeHTML(effective.origCompName || effective.origCompRole)}</span>`
           : '');
@@ -552,7 +558,7 @@ function renderCompanionIndividualView(container) {
           </div>
         </div>`;
 
-      return { statusBadge, wardRowHtml, isHighlighted: isRelieved || effective.compOverridden };
+      return { statusBadge, wardRowHtml, isHighlighted: effective.compOverridden && !isRelieved };
     };
 
     if (matches.length === 1) {
