@@ -321,7 +321,7 @@ function renderHighCouncilView(container) {
       const companionCol = effective.compOverridden
         ? `
           <div class="text-right space-y-0.5">
-            <div class="flex items-center justify-end gap-1.5">
+            <div class="flex items-baseline justify-end gap-1.5">
               <span class="text-[10px] font-bold ${subBadgeClass} px-1.5 py-0.5 rounded">Sub</span>
               ${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, `font-semibold ${primaryText} text-sm text-right`, isHero)}
             </div>
@@ -330,11 +330,11 @@ function renderHighCouncilView(container) {
           </div>`
         : (effective.compRole ? `
           <div class="text-right space-y-0.5">
-            <div>${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, `font-semibold ${primaryText} text-sm text-right`, isHero)}</div>
+            <div class="flex items-baseline justify-end">${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, `font-semibold ${primaryText} text-sm text-right`, isHero)}</div>
             <div class="text-xs ${secondaryText}">Companion <span class="${dotColor}">·</span> ${escapeHTML(effective.compRole)}</div>
           </div>
         ` : `
-          <div class="text-right text-xs ${mutedText} italic">No companion</div>
+          <div class="text-right text-xs leading-5 ${mutedText} italic">No companion</div>
         `);
 
       const statusBadge = isRelieved
@@ -520,7 +520,7 @@ function renderCompanionIndividualView(container) {
       const hcCol = effective.hcOverridden
         ? `
           <div class="text-right space-y-0.5">
-            <div class="flex items-center justify-end gap-1.5">
+            <div class="flex items-baseline justify-end gap-1.5">
               <span class="text-[10px] font-bold ${subBadgeClass} px-1.5 py-0.5 rounded">Sub</span>
               ${renderEntityLink(effective.hc, 'highCouncil', hcNav, `font-semibold ${primaryText} text-sm text-right`, isHero)}
             </div>
@@ -529,11 +529,11 @@ function renderCompanionIndividualView(container) {
           </div>`
         : (effective.hc ? `
           <div class="text-right space-y-0.5">
-            <div>${renderEntityLink(effective.hc, 'highCouncil', hcNav, `font-semibold ${primaryText} text-sm text-right`, isHero)}</div>
+            <div class="flex items-baseline justify-end">${renderEntityLink(effective.hc, 'highCouncil', hcNav, `font-semibold ${primaryText} text-sm text-right`, isHero)}</div>
             <div class="text-xs ${secondaryText}">High Council</div>
           </div>
         ` : `
-          <div class="text-right text-xs ${mutedText} italic">Unassigned HC</div>
+          <div class="text-right text-xs leading-5 ${mutedText} italic">Unassigned HC</div>
         `);
 
       const statusBadge = isRelieved
