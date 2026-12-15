@@ -41,3 +41,33 @@ test('index.html and speaking/index.html maintain clean paths, no inline JS, and
   assert.match(speakingHtml, /src="\.\.\/js\/app\.js/, 'Speaking page should load ../js/app.js');
   assert.doesNotMatch(speakingHtml, /\son(click|change|submit)=/i, 'Speaking page must not use inline JS handlers');
 });
+
+test('asset cache-busting query strings and importmap stay in sync with APP_VERSION', async () => {
+  const { APP_VERSION } = await import('../js/state.js');
+  const homeHtml = readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const speakingHtml = readFileSync(path.join(rootDir, 'speaking/index.html'), 'utf8');
+
+  assert.ok(homeHtml.includes(`src="js/theme.js?v=${APP_VERSION}"`), `Homepage theme.js should use ?v=${APP_VERSION}`);
+  assert.ok(homeHtml.includes(`href="styles.css?v=${APP_VERSION}"`), `Homepage styles.css should use ?v=${APP_VERSION}`);
+
+  assert.ok(speakingHtml.includes(`src="../js/theme.js?v=${APP_VERSION}"`), `Speaking theme.js should use ?v=${APP_VERSION}`);
+  assert.ok(speakingHtml.includes(`href="../styles.css?v=${APP_VERSION}"`), `Speaking styles.css should use ?v=${APP_VERSION}`);
+  assert.ok(speakingHtml.includes(`src="../js/app.js?v=${APP_VERSION}"`), `Speaking app.js should use ?v=${APP_VERSION}`);
+
+  const importMapMatch = speakingHtml.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+  assert.ok(importMapMatch, 'Speaking page should include an ES module importmap for cache busting');
+  const importMap = JSON.parse(importMapMatch[1]);
+  const imports = importMap.imports || {};
+
+  const esModules = readdirSync(jsDir)
+    .filter(f => f.endsWith('.js') && f !== 'app.js' && f !== 'theme.js')
+    .sort();
+
+  for (const mod of esModules) {
+    assert.equal(
+      imports[`../js/${mod}`],
+      `../js/${mod}?v=${APP_VERSION}`,
+      `importmap should map ../js/${mod} to ../js/${mod}?v=${APP_VERSION}`
+    );
+  }
+});
