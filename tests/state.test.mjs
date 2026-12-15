@@ -22,6 +22,7 @@ import {
   parseTimeToMinutes,
   escapeHTML,
   getEffectiveAssignment,
+  resolveCompanionOverride,
   saveCachedSheetData,
   loadCachedSheetData,
   loadSavedState
@@ -289,6 +290,30 @@ test('getEffectiveAssignment pairs 12-month template across years and isolates o
   assert.equal(silentJan2027.origCompName, 'Mary Smith');
   assert.equal(silentJan2027.compOverridden, false);
   assert.equal(silentJan2027.compNote, '');
+
+  // resolveCompanionOverride handles "Name (Role)", "Role (Name)", plain role, plain name, and guest/RM fallback
+  assert.deepEqual(resolveCompanionOverride('Mary Smith (YW Pres)'), { role: 'YW Pres', name: 'Mary Smith' });
+  assert.deepEqual(resolveCompanionOverride('YW Pres (Mary Smith)'), { role: 'YW Pres', name: 'Mary Smith' });
+  assert.deepEqual(resolveCompanionOverride('RS Pres'), { role: 'RS Pres', name: 'Jane Doe' });
+  assert.deepEqual(resolveCompanionOverride('Jane Doe'), { role: 'RS Pres', name: 'Jane Doe' });
+  assert.deepEqual(resolveCompanionOverride('Former Leader (RS Pres)'), { role: 'RS Pres', name: 'Former Leader' });
+  assert.deepEqual(resolveCompanionOverride('Elder Smith (RM)'), { role: 'Elder Smith (RM)', name: 'Elder Smith (RM)' });
+
+  // Override formatted as "Name (Role)" resolves cleanly into canonical compRole & compName
+  state.overrides.push({
+    periodKey: '2028-01',
+    year: 2028,
+    month: 'January',
+    ward: 'Sandy 2nd',
+    roleType: 'Companion',
+    replacement: 'Mary Smith (YW Pres)',
+    note: '',
+    hideSwap: false
+  });
+  const formattedJan2028 = getEffectiveAssignment('Sandy 2nd', '2028-01');
+  assert.equal(formattedJan2028.compRole, 'YW Pres');
+  assert.equal(formattedJan2028.compName, 'Mary Smith');
+  assert.equal(formattedJan2028.compOverridden, true);
 });
 
 test('escapeHTML sanitizes all special HTML characters', () => {

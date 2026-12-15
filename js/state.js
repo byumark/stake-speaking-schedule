@@ -1,7 +1,7 @@
 // -------------------------------------------------------------
 // App Build Info & Constants
 // -------------------------------------------------------------
-export const APP_VERSION = '3.0.8';
+export const APP_VERSION = '3.0.9';
 export const APP_UPDATED = 'Dec 15, 2026';
 
 export const MONTHS = [
@@ -394,6 +394,40 @@ export function saveState() {
 // -------------------------------------------------------------
 // Schedule Resolution with Overrides Support
 // -------------------------------------------------------------
+export function resolveCompanionOverride(rawValue) {
+  const val = String(rawValue || '').trim();
+  if (!val) return { role: '', name: '' };
+
+  const roleEntries = Object.entries(state.companionRoles || {});
+  const findCanonicalRole = (candidate) => {
+    const target = candidate.trim().toLowerCase();
+    const found = roleEntries.find(([r]) => r.toLowerCase() === target);
+    return found ? { role: found[0], name: found[1] || found[0] } : null;
+  };
+
+  // 1. Exact role key match (e.g. "RS Pres")
+  const direct = findCanonicalRole(val);
+  if (direct) return direct;
+
+  // 2. "Name (Role)" (e.g. "Jennifer Wright (RS Pres)") or "Role (Name)"
+  const parenMatch = val.match(/^(.+?)\s*\(([^()]+)\)$/);
+  if (parenMatch) {
+    const outer = parenMatch[1].trim();
+    const inner = parenMatch[2].trim();
+    const roleFromInner = findCanonicalRole(inner);
+    if (roleFromInner) return { role: roleFromInner.role, name: outer || roleFromInner.name };
+    const roleFromOuter = findCanonicalRole(outer);
+    if (roleFromOuter) return { role: roleFromOuter.role, name: inner || roleFromOuter.name };
+  }
+
+  // 3. Exact companion person name match (e.g. "Jennifer Wright")
+  const byName = roleEntries.find(([, person]) => person && person.trim().toLowerCase() === val.toLowerCase());
+  if (byName) return { role: byName[0], name: byName[1] };
+
+  // 4. Guest speaker / Returned Missionary fallback
+  return { role: val, name: val };
+}
+
 export function getEffectiveAssignment(wardName, periodKey) {
   const period = parsePeriod(periodKey);
   const monthName = period ? period.month : '';
@@ -436,8 +470,9 @@ export function getEffectiveAssignment(wardName, periodKey) {
         if (ov.note && !isSilent) hcNote = ov.note;
       } else if (type.includes('companion') || type === 'comp') {
         if (ov.replacement) {
-          compRole = ov.replacement;
-          compName = state.companionRoles[ov.replacement] || ov.replacement;
+          const resolved = resolveCompanionOverride(ov.replacement);
+          compRole = resolved.role;
+          compName = resolved.name;
           compFromOverride = true;
           if (isSilent) {
             origCompRole = compRole;
