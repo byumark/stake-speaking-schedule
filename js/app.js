@@ -184,10 +184,11 @@ function populateDropdown() {
 
     select.appendChild(indGroup);
   } else if (state.currentTab === 'ward') {
-    state.wards.forEach(w => {
+    const sortedWards = [...state.wards].sort((a, b) => a.name.localeCompare(b.name));
+    sortedWards.forEach(w => {
       const opt = document.createElement('option');
       opt.value = w.name;
-      opt.textContent = `${w.name} (${w.building})`;
+      opt.textContent = w.building ? `${w.name} (${w.building})` : w.name;
       select.appendChild(opt);
     });
   } else if (state.currentTab === 'month') {
