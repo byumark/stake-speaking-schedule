@@ -335,3 +335,46 @@ test('copyScheduleToClipboard outputs accurate per-year ward times and overrides
   await copyScheduleToClipboard(showToast);
   assert.match(copiedText, /Mingo Branch \(9:00 AM\)[\s\S]*Sandy 2nd \(12:00 PM\)/);
 });
+
+test('renderCards formats silent Name (Role) and guest companion overrides cleanly without duplication', () => {
+  const { yearNow } = seedTestData();
+  state.companionRoles['RS Pres'] = 'New RS Pres';
+  state.overrides = [
+    {
+      periodKey: `${yearNow}-12`,
+      year: yearNow,
+      month: 'December',
+      ward: 'Sandy 2nd',
+      roleType: 'Companion',
+      replacement: 'Former RS Pres (RS Pres)',
+      note: 'Historical',
+      hideSwap: true
+    },
+    {
+      periodKey: `${yearNow}-12`,
+      year: yearNow,
+      month: 'December',
+      ward: 'Mingo Branch',
+      roleType: 'Companion',
+      replacement: 'Elder Guest (RM)',
+      note: 'RM',
+      hideSwap: true
+    }
+  ];
+
+  // Silent Name (Role) override keeps historical name + clean role subtitle even if role holder changed
+  state.currentTab = 'highCouncil';
+  state.currentSelection = 'Brother Alpha';
+  renderCards();
+  const alphaHtml = feedEl.toHTML();
+  assert.match(alphaHtml, />Former RS Pres</);
+  assert.match(alphaHtml, /Companion[\s\S]*?·[\s\S]*?RS Pres/);
+  assert.doesNotMatch(alphaHtml, /Former RS Pres \(RS Pres\)/);
+
+  // Silent guest/RM override does not duplicate the guest name in the Companion subtitle
+  state.currentSelection = 'Brother Beta';
+  renderCards();
+  const betaHtml = feedEl.toHTML();
+  assert.match(betaHtml, />Elder Guest \(RM\)</);
+  assert.doesNotMatch(betaHtml, /Companion[\s\S]*?Elder Guest \(RM\)/);
+});

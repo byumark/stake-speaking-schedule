@@ -331,7 +331,7 @@ function renderHighCouncilView(container) {
         : (effective.compRole ? `
           <div class="text-right space-y-0.5">
             <div class="flex items-baseline justify-end">${renderEntityLink(effective.compName || effective.compRole, 'companion', compNavRole, `font-semibold ${primaryText} text-sm text-right`, isHero)}</div>
-            <div class="text-xs ${secondaryText}">Companion <span class="${dotColor}">·</span> ${escapeHTML(effective.compRole)}</div>
+            <div class="text-xs ${secondaryText}">Companion${effective.compRole && effective.compRole !== effective.compName ? ` <span class="${dotColor}">·</span> ${escapeHTML(effective.compRole)}` : ''}</div>
           </div>
         ` : `
           <div class="text-right text-xs leading-5 ${mutedText} italic">No companion</div>
